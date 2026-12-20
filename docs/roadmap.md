@@ -1,6 +1,6 @@
 # Delivery plan and decision log
 
-All milestones are proposals. No implementation has started.
+Milestone 1 is implemented and verified on the local feature branch. Hosted PR CI and branch protection depend on connecting a Git remote. The remaining milestones are proposals.
 
 The product goal is a self-hosted release test an engineer can run against a staging voice agent before shipping a change. A team should be able to connect its agent and test booking system, run a versioned suite by hand or from an automation workflow, and trace the release decision to what the caller heard and what the booking system recorded.
 
@@ -8,12 +8,19 @@ The product goal is a self-hosted release test an engineer can run against a sta
 | --- | --- | --- |
 | 1. Evidence | Offline calendar, two scripted builds, conflict and lost-response fixtures, and the first Git and PR CI workflow | Detect a false confirmation and a duplicate independently. A clean CI checkout reproduces the findings offline and publishes the evidence report with the tested commit SHA. |
 | 2. Live text | One model-backed assistant, bounded caller, frozen variants and claim extractor | A reviewer can follow each claim to its source. Invalid spans abstain. Usage and incomplete attempts remain visible. |
-| 3. Comparison | Paired report, timeline, reviewer notes and versioned suite | Find a seeded regression even when total passes increase. Show why a missing trace prevents clearance. |
+| 3. Comparison | React dashboard with paired release comparison, evidence timeline, reviewer notes and versioned suite | Load saved CallBench runs. Find a seeded regression even when total passes increase, open the claim and booking record behind it, and show why a missing trace prevents clearance. |
 | 4. Voice | Local synthetic audio loop and interruption fixture | Reproduce a speech-only failure, play the relevant audio and distinguish spoken from cancelled words. |
 | 5. Staging service | Self-hosted runner with a versioned run API, durable run records, staging adapters, and automated staging deployment and rollback | An artifact built from a reviewed commit passes staging smoke checks. A run records delivered voice evidence and independent booking changes. Repeating a submission returns the same run ID. A restart preserves completed evidence, and a rollback drill restores the previous healthy artifact. |
 | 6. n8n release workflow | Importable n8n workflow that starts a suite for a pinned candidate build and returns CallBench's release decision and evidence link | A clean candidate clears the release check. A critical regression blocks it. Missing evidence or an unavailable runner holds it for triage. A retried submission returns the original run, and a delayed result can be retrieved using its run ID. |
 | 7. Operational pilot and proof of work | Self-hosting guide, staging setup and recovery instructions, reproducible offline suite, and measured pilot report | An engineer follows the guide to run a staging comparison through n8n, opens the evidence behind a blocked release, and reruns against the corrected build. A fresh checkout also reproduces the offline suite without keys. |
 | 8. MCP integration | MCP server backed by the versioned run API so an AI agent can start a staging suite and inspect its findings | An MCP client submits a suite, retrieves its status by run ID, and cites the finding and evidence for a blocked release. Retried submissions and access checks behave the same through HTTP and MCP. |
+
+## Dashboard scope and entry criteria
+
+- Start the React dashboard in Milestone 3, after offline replay reproduces verdicts and citations and the live text milestone has exercised the same evidence format. Use the static report for the first evidence walkthrough.
+- Build two linked views first. The release comparison shows baseline and candidate builds, verdict changes, and unresolved cases. The case inspector opens the exact delivered phrase beside the transport events and authoritative booking ledger. Bring in audio playback when the voice milestone can capture it and scenario editing once repeated use exposes what engineers need to change.
+- Load saved run artifacts through a typed reader. Show genuine loading, empty, invalid, and incomplete states. Keep release decisions in the evaluator and use the same saved results in the static report and dashboard.
+- Use official shadcn/ui components for the core controls. At dashboard kickoff, verify and source specific components from the official Magic UI and Rare UI registries where they support the workflow. The UI brief must name each selected component, its upstream source, its dependencies and license, and the view where it belongs. Verify the console at desktop and narrow widths, with keyboard navigation and reduced motion. Use the evidence timeline and comparison hierarchy to drive the visual design.
 
 ## Engineering workflow and CI/CD
 

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "callbench"
+version = "0.1.0"
+description = "Offline evidence runner for voice-agent booking changes (Milestone 1)."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "CallBench Project" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "build==1.6.1",
+    "mypy==2.5.0",
+    "ruff==0.17.8",
+    "wheel==0.48.0",
+]
+
+[project.scripts]
+callbench = "callbench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# Line length is enforced by `ruff format`; long inline HTML/template literals are allowed.
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+files = ["src"]
