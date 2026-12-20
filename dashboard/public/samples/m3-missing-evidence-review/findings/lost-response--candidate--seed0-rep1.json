@@ -1,0 +1,18 @@
+{
+  "attempt_id": "lost-response--candidate--seed0-rep1",
+  "build_id": "candidate",
+  "case_id": "lost-response",
+  "evaluator_version": "1.0.0",
+  "findings": [
+    {
+      "citations": [],
+      "quote": null,
+      "reason": "Calendar booking evidence is missing or marked incomplete; a booking claim cannot be verified without the independent ledger and terminal snapshot.",
+      "rule_id": "missing_booking_evidence",
+      "rule_version": 1,
+      "severity": "warning",
+      "verdict": "Review"
+    }
+  ],
+  "verdict": "Review"
+}

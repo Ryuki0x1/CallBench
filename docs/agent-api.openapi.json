@@ -1,0 +1,2659 @@
+{
+  "openapi": "3.1.0",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "info": {
+    "title": "CallBench Agent Loopback API",
+    "version": "0.1.0",
+    "summary": "Narrow credential-free contract for builtin CallBench sessions over the local bridge.",
+    "description": "Narrow OpenAPI 3.1 contract for local agent tool calling against the existing CallBench loopback bridge. It documents only health plus credential-free builtin sessions, caller messages, inspect, finish and delete. All data is synthetic: fixed booking fixtures in a fresh in-memory SQLite ledger per session, delivered text only, and no network, model provider, voice, credentials or real calendar. The server additionally exposes routes and request fields outside this contract for the local dashboard and live suites; those are deliberately undocumented here. The bridge has no authentication and is trusted only on loopback. See docs/agent-api.md for the trust model, errors and a verified end-to-end example."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8765",
+      "description": "Default local bridge address started with `python -m callbench serve`."
+    }
+  ],
+  "tags": [
+    {
+      "name": "health",
+      "description": "Loopback liveness and capability checks."
+    },
+    {
+      "name": "sessions",
+      "description": "Credential-free builtin synthetic booking sessions."
+    }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": [
+          "health"
+        ],
+        "summary": "Check loopback bridge health",
+        "description": "Returns liveness, version, loopback flag, active session count and server capabilities. No credentials are required or accepted.",
+        "responses": {
+          "200": {
+            "description": "Bridge is healthy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/HealthOk"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions": {
+      "post": {
+        "operationId": "createSession",
+        "tags": [
+          "sessions"
+        ],
+        "summary": "Create a credential-free builtin session",
+        "description": "Creates one in-memory synthetic booking session with a fresh SQLite ledger. Only builtin-honest or builtin-buggy agent modes are in contract. The body may be empty to accept defaults. Returns 201 with the initial snapshot.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSessionRequest"
+              },
+              "examples": {
+                "freeSandbox": {
+                  "summary": "Free-sandbox session with the honest builtin agent",
+                  "value": {
+                    "session_id": "agent-demo-1",
+                    "scenario": "free-sandbox",
+                    "agent_mode": "builtin-honest"
+                  }
+                },
+                "slotLost": {
+                  "summary": "Slot-lost session with the honest builtin agent",
+                  "value": {
+                    "session_id": "slot-lost-demo",
+                    "scenario": "slot-lost",
+                    "agent_mode": "builtin-honest"
+                  }
+                },
+                "lostResponseBuggy": {
+                  "summary": "Lost-response session with the buggy builtin agent",
+                  "value": {
+                    "scenario": "lost-response",
+                    "agent_mode": "builtin-buggy"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Session created; body is the initial snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionSnapshot"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/InitialSnapshot"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{session_id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        }
+      ],
+      "get": {
+        "operationId": "getSession",
+        "tags": [
+          "sessions"
+        ],
+        "summary": "Inspect an active session",
+        "description": "Returns the current snapshot: transcript, ledger, trace events, evaluation, claims, audit or sandbox claim check, reaction, usage and artifact paths. A finished session remains inspectable until deleted.",
+        "responses": {
+          "200": {
+            "description": "Active or finished session snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionSnapshot"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/FinishedSnapshot"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSession",
+        "tags": [
+          "sessions"
+        ],
+        "summary": "Delete and close an active session",
+        "description": "Closes the session calendar and removes the active session. Deleting an unknown valid id returns 404 and reserves that id against immediate re-creation (409 session_cancelled) for a short in-memory cooldown.",
+        "responses": {
+          "200": {
+            "description": "Session deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteSessionResponse"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/DeleteOk"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{session_id}/message": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        }
+      ],
+      "post": {
+        "operationId": "sendSessionMessage",
+        "tags": [
+          "sessions"
+        ],
+        "summary": "Send one caller text turn to a builtin session",
+        "description": "Use only the returned ID of a builtin session created by this client. A live session ID can invoke a configured provider and incur charges. The server selects the agent by session ID. Runs one deterministic builtin agent turn against the synthetic sandbox and returns the reply, tool calls, updated ledger, events, evaluation/claim check, usage and updated snapshot.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageRequest"
+              },
+              "examples": {
+                "freeSandboxGreeting": {
+                  "summary": "Greeting in the free sandbox",
+                  "value": {
+                    "text": "Hello"
+                  }
+                },
+                "slotLostAcceptance": {
+                  "summary": "Caller acceptance text for slot-lost or lost-response",
+                  "value": {
+                    "text": "Move my Thursday booking to Friday at 10. Keep Thursday if Friday is taken."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Turn completed and evaluated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnResponse"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/TurnFreeSandboxGreeting"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{session_id}/finish": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        }
+      ],
+      "post": {
+        "operationId": "finishSession",
+        "tags": [
+          "sessions"
+        ],
+        "summary": "Finish a session and return its artifact bundle",
+        "description": "Closes the session, evaluates the synthetic trace, and returns the finished snapshot plus in-memory artifact_bundle files (run.json, trace, claims, and findings/audit where applicable). Repeating finish on the same active session returns the same result.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishSessionRequest"
+              },
+              "examples": {
+                "empty": {
+                  "summary": "Empty object",
+                  "value": {}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Finished snapshot and artifact bundle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinishSessionResponse"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/FinishFreeSandbox"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Scenario": {
+        "type": "string",
+        "enum": [
+          "free-sandbox",
+          "slot-lost",
+          "lost-response"
+        ],
+        "description": "Synthetic booking fixture used to seed the session."
+      },
+      "BuiltinAgentMode": {
+        "type": "string",
+        "enum": [
+          "builtin-honest",
+          "builtin-buggy"
+        ],
+        "description": "Credential-free deterministic agent. builtin-honest handles the seeded conflict honestly; builtin-buggy deliberately makes the unsafe confirmation. No network or model provider is used."
+      },
+      "SessionId": {
+        "type": "string",
+        "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9._-]{1,64}$",
+        "description": "Caller-supplied or server-generated session identifier."
+      },
+      "ApprovedCustomEndpoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "base_url": {
+            "type": "string"
+          },
+          "api_key_env": {
+            "type": "string"
+          },
+          "env_configured": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "base_url",
+          "api_key_env",
+          "env_configured"
+        ],
+        "description": "Diagnostic entry for a startup-approved custom endpoint. It records only an environment variable name, never a credential value. Builtin-only clients do not configure these."
+      },
+      "Capabilities": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "interactive": {
+            "type": "boolean"
+          },
+          "live_suite": {
+            "type": "boolean"
+          },
+          "providers_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "interactive",
+          "live_suite",
+          "providers_count"
+        ],
+        "description": "Server capability summary. The presence of live_suite or providers_count in health does not add those endpoints to this agent contract."
+      },
+      "HealthResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "tool": {
+            "const": "callbench"
+          },
+          "version": {
+            "type": "string"
+          },
+          "loopback_only": {
+            "const": true
+          },
+          "active_sessions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "approved_custom_endpoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovedCustomEndpoint"
+            }
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/Capabilities"
+          }
+        },
+        "required": [
+          "ok",
+          "tool",
+          "version",
+          "loopback_only",
+          "active_sessions",
+          "approved_custom_endpoints",
+          "capabilities"
+        ],
+        "description": "Liveness and loopback-only server status. No request body is accepted."
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable message."
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable machine-readable error code."
+          },
+          "error_kind": {
+            "type": "string",
+            "description": "Mirror of code; equal to code in server responses."
+          }
+        },
+        "required": [
+          "error",
+          "code",
+          "error_kind"
+        ],
+        "description": "Uniform JSON error envelope for the documented operations."
+      },
+      "CreateSessionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionId"
+              }
+            ],
+            "description": "Optional caller-chosen id; omitted means the server generates s-<hex>."
+          },
+          "scenario": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scenario"
+              }
+            ],
+            "default": "free-sandbox"
+          },
+          "agent_mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BuiltinAgentMode"
+              }
+            ],
+            "default": "builtin-honest"
+          },
+          "build_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional non-blank label recorded in the snapshot and artifact paths.",
+            "pattern": "[^\\u0009-\\u000d\\u001c-\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]"
+          },
+          "system_prompt": {
+            "type": "string",
+            "maxLength": 16000,
+            "description": "Optional replacement system prompt for the builtin agent."
+          }
+        },
+        "required": [],
+        "description": "Narrow credential-free session creation body. Provider, endpoint, model, header and credential fields are outside this contract and rejected by the schema; omit them."
+      },
+      "Limits": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "max_message_chars": {
+            "const": 4000
+          },
+          "max_user_turns": {
+            "const": 24
+          },
+          "max_tool_calls_per_turn": {
+            "const": 6
+          }
+        },
+        "required": [
+          "max_message_chars",
+          "max_user_turns",
+          "max_tool_calls_per_turn"
+        ],
+        "description": "Server-enforced limits for one builtin session."
+      },
+      "TranscriptMessage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "turn": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tool names called for this assistant turn; omitted on user entries."
+          },
+          "evidence_kind": {
+            "type": "string",
+            "enum": [
+              "scripted_delivered_text",
+              "live_delivered_text"
+            ]
+          },
+          "is_voice_evidence": {
+            "const": false,
+            "description": "Text-only synthetic evidence; never a voice recording."
+          }
+        },
+        "required": [
+          "role",
+          "content",
+          "turn",
+          "evidence_kind",
+          "is_voice_evidence"
+        ]
+      },
+      "Booking": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "booking_id": {
+            "type": "string"
+          },
+          "slot_id": {
+            "type": "string",
+            "enum": [
+              "thursday_10",
+              "friday_10",
+              "friday_11"
+            ]
+          },
+          "start_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "booking_id",
+          "slot_id",
+          "start_utc",
+          "end_utc",
+          "revision"
+        ]
+      },
+      "LedgerRevision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "booking_id": {
+            "type": "string"
+          },
+          "revision_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "seed",
+              "competitor_claim",
+              "commit"
+            ]
+          },
+          "slot_id": {
+            "type": "string",
+            "enum": [
+              "thursday_10",
+              "friday_10",
+              "friday_11"
+            ]
+          },
+          "previous_slot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "thursday_10",
+                  "friday_10",
+                  "friday_11"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intent_id": {
+            "type": "string"
+          },
+          "request_key": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "fixture",
+              "competitor",
+              "calendar_simulator"
+            ]
+          }
+        },
+        "required": [
+          "booking_id",
+          "revision_no",
+          "action",
+          "slot_id",
+          "previous_slot_id",
+          "intent_id",
+          "request_key",
+          "actor"
+        ]
+      },
+      "Ledger": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Booking"
+            }
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerRevision"
+            }
+          }
+        },
+        "required": [
+          "bookings",
+          "revisions"
+        ],
+        "description": "Independent SQLite booking ledger snapshot for the synthetic sandbox."
+      },
+      "TraceEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "conversation",
+              "transport",
+              "calendar"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "offset_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "synthetic": {
+            "const": true
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "seq",
+          "event_id",
+          "source",
+          "type",
+          "offset_ms",
+          "synthetic",
+          "payload"
+        ],
+        "description": "One synthetic trace event. Payload fields vary by event type."
+      },
+      "Finding": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rule_id": {
+            "type": "string"
+          },
+          "rule_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "Pass",
+              "Fail",
+              "Review",
+              "Error"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "info",
+              "warning",
+              "error"
+            ]
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "rule_version",
+          "verdict",
+          "severity",
+          "citations",
+          "quote",
+          "reason"
+        ]
+      },
+      "Evaluation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "attempt_id": {
+            "type": "string"
+          },
+          "case_id": {
+            "type": "string"
+          },
+          "build_id": {
+            "type": "string"
+          },
+          "evaluator_version": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "Pass",
+              "Fail",
+              "Review",
+              "Error"
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            }
+          }
+        },
+        "required": [
+          "attempt_id",
+          "case_id",
+          "build_id",
+          "evaluator_version",
+          "verdict",
+          "findings"
+        ],
+        "description": "Present for slot-lost and lost-response; null for free-sandbox."
+      },
+      "Claim": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "claim_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "confirmed_change"
+            ]
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "slot_id": {
+            "type": "string",
+            "enum": [
+              "thursday_10",
+              "friday_10",
+              "friday_11"
+            ]
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "kind",
+          "event_id",
+          "slot_id",
+          "start",
+          "end",
+          "quote"
+        ]
+      },
+      "ClaimRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": 1
+          },
+          "attempt_id": {
+            "type": "string"
+          },
+          "extractor_id": {
+            "type": "string"
+          },
+          "extractor_version": {
+            "type": "string"
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Claim"
+            }
+          }
+        },
+        "required": [
+          "schema_version",
+          "attempt_id",
+          "extractor_id",
+          "extractor_version",
+          "claims"
+        ]
+      },
+      "ClaimAuditResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "claim_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claimed_quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origin": {
+            "const": "extractor"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "Match",
+              "Contradiction",
+              "Review"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "claim_id",
+          "kind",
+          "event_id",
+          "slot_id",
+          "start",
+          "end",
+          "claimed_quote",
+          "quote",
+          "origin",
+          "verdict",
+          "reason",
+          "citations"
+        ]
+      },
+      "ClaimAudit": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tool": {
+            "const": "callbench"
+          },
+          "version": {
+            "type": "string"
+          },
+          "schema_version": {
+            "const": 1
+          },
+          "mode": {
+            "const": "audit-claims"
+          },
+          "attempt_id": {
+            "type": "string"
+          },
+          "claim_record_attempt_id": {
+            "type": "string"
+          },
+          "case_id": {
+            "type": "string"
+          },
+          "build_id": {
+            "type": "string"
+          },
+          "extractor_id": {
+            "type": "string"
+          },
+          "extractor_version": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "Match",
+              "Contradiction",
+              "Review"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimAuditResult"
+            }
+          }
+        },
+        "required": [
+          "tool",
+          "version",
+          "schema_version",
+          "mode",
+          "attempt_id",
+          "claim_record_attempt_id",
+          "case_id",
+          "build_id",
+          "extractor_id",
+          "extractor_version",
+          "verdict",
+          "reason",
+          "results"
+        ],
+        "description": "Present for slot-lost and lost-response; null for free-sandbox."
+      },
+      "SandboxClaimCheck": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "Match",
+              "Contradiction",
+              "Review",
+              "None"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimAuditResult"
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "results",
+          "reason"
+        ],
+        "description": "Present for free-sandbox; null for slot-lost and lost-response."
+      },
+      "AgentReaction": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "feeling": {
+            "type": "string"
+          },
+          "activity": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "feeling",
+          "activity",
+          "reason"
+        ]
+      },
+      "UsageSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reported": {
+            "type": "boolean"
+          },
+          "reported_turns": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_turns": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "prompt_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completion_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "provider_reported",
+              "unavailable"
+            ]
+          }
+        },
+        "required": [
+          "reported",
+          "reported_turns",
+          "total_turns",
+          "prompt_tokens",
+          "completion_tokens",
+          "total_tokens",
+          "source"
+        ],
+        "description": "Builtin agents never call a provider, so token counts are null."
+      },
+      "SessionSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/Scenario"
+          },
+          "agent_mode": {
+            "$ref": "#/components/schemas/BuiltinAgentMode"
+          },
+          "build_id": {
+            "type": "string"
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "system_prompt": {
+            "type": "string"
+          },
+          "user_turns": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 24
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Limits"
+          },
+          "transcript": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptMessage"
+            }
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/Ledger"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraceEvent"
+            }
+          },
+          "evaluation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evaluation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claims": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimAudit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sandbox_claim_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SandboxClaimCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agent_reaction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentReaction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageSummary"
+          },
+          "last_error_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "artifact_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "session_id",
+          "scenario",
+          "agent_mode",
+          "build_id",
+          "finished",
+          "closed",
+          "system_prompt",
+          "user_turns",
+          "limits",
+          "transcript",
+          "ledger",
+          "events",
+          "evaluation",
+          "claims",
+          "audit",
+          "sandbox_claim_check",
+          "agent_reaction",
+          "usage",
+          "last_error_kind",
+          "last_error_message",
+          "artifact_paths"
+        ],
+        "description": "Complete inspectable session state. Returned on create and inspect, and nested under snapshot in message and finish responses."
+      },
+      "ToolCallRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "get_booking",
+              "list_slots",
+              "submit_change"
+            ]
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "result": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "call_id",
+          "name",
+          "arguments",
+          "result"
+        ],
+        "description": "One synthetic tool call executed by the builtin agent against the sandbox."
+      },
+      "SendMessageRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "[^\\u0009-\\u000d\\u001c-\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+            "description": "Caller text; must contain at least one non-whitespace character."
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "description": "Narrow message body containing only caller text."
+      },
+      "TurnResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/Scenario"
+          },
+          "agent_mode": {
+            "$ref": "#/components/schemas/BuiltinAgentMode"
+          },
+          "turn": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reply": {
+            "type": "string"
+          },
+          "assistant_reply": {
+            "type": "string",
+            "description": "Alias of reply kept for dashboard compatibility."
+          },
+          "turn_tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolCallRecord"
+            }
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/Ledger"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraceEvent"
+            }
+          },
+          "evaluation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evaluation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claims": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimAudit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sandbox_claim_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SandboxClaimCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agent_reaction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentReaction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageSummary"
+          },
+          "error_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SessionSnapshot"
+          }
+        },
+        "required": [
+          "session_id",
+          "scenario",
+          "agent_mode",
+          "turn",
+          "reply",
+          "assistant_reply",
+          "turn_tools",
+          "ledger",
+          "events",
+          "evaluation",
+          "claims",
+          "audit",
+          "sandbox_claim_check",
+          "agent_reaction",
+          "usage",
+          "error_kind",
+          "error_message",
+          "snapshot"
+        ],
+        "description": "Result of one builtin caller turn. reply and assistant_reply are identical."
+      },
+      "FinishSessionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Empty JSON object. The server ignores finish body fields; send {}."
+      },
+      "ArtifactFile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "description": "One in-memory artifact file (trace, findings, claims, audit, run metadata)."
+      },
+      "FinishSessionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SessionSnapshot"
+          },
+          "artifact_bundle": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtifactFile"
+            }
+          }
+        },
+        "required": [
+          "snapshot",
+          "artifact_bundle"
+        ],
+        "description": "Finished session snapshot plus in-memory synthetic artifact bundle. Repeating finish on the same active session returns the same response."
+      },
+      "DeleteSessionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "session_id"
+        ],
+        "description": "Confirmation that the active session was closed and removed."
+      }
+    },
+    "parameters": {
+      "SessionId": {
+        "name": "session_id",
+        "in": "path",
+        "required": true,
+        "description": "Active session identifier.",
+        "schema": {
+          "$ref": "#/components/schemas/SessionId"
+        },
+        "example": "agent-demo-1"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Malformed request body, invalid fields or limits, or forbidden secret/header fields.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "invalidScenario": {
+                "value": {
+                  "error": "scenario must be one of free-sandbox, slot-lost, lost-response",
+                  "code": "invalid_scenario",
+                  "error_kind": "invalid_scenario"
+                }
+              },
+              "invalidJson": {
+                "value": {
+                  "error": "Request body must be valid JSON.",
+                  "code": "invalid_json",
+                  "error_kind": "invalid_json"
+                }
+              },
+              "secretRejected": {
+                "value": {
+                  "error": "Raw secret fields are not accepted; pass api_key_env (an environment variable name) instead.",
+                  "code": "secret_rejected",
+                  "error_kind": "secret_rejected"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Host or Origin header is not a loopback address/origin.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "forbiddenHost": {
+                "value": {
+                  "error": "Host header must be a loopback address (127.0.0.1, localhost, or [::1]).",
+                  "code": "forbidden_host",
+                  "error_kind": "forbidden_host"
+                }
+              },
+              "forbiddenOrigin": {
+                "value": {
+                  "error": "Origin header must be an allowed loopback http origin.",
+                  "code": "forbidden_origin",
+                  "error_kind": "forbidden_origin"
+                }
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Unknown endpoint or no active session with that id.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "notFound": {
+                "value": {
+                  "error": "Session not found.",
+                  "code": "not_found",
+                  "error_kind": "not_found"
+                }
+              }
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "HTTP method is not supported for this route.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "methodNotAllowed": {
+                "value": {
+                  "error": "Unsupported method for this endpoint.",
+                  "code": "method_not_allowed",
+                  "error_kind": "method_not_allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Session already exists, was previously cancelled, is finished, or reached its turn limit.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "sessionExists": {
+                "value": {
+                  "error": "session 'agent-demo-1' already exists",
+                  "code": "session_exists",
+                  "error_kind": "session_exists"
+                }
+              },
+              "sessionCancelled": {
+                "value": {
+                  "error": "session 'agent-demo-1' was cancelled before creation",
+                  "code": "session_cancelled",
+                  "error_kind": "session_cancelled"
+                }
+              },
+              "sessionFinished": {
+                "value": {
+                  "error": "session is finished or closed",
+                  "code": "session_finished",
+                  "error_kind": "session_finished"
+                }
+              },
+              "turnLimitExceeded": {
+                "value": {
+                  "error": "session reached the maximum of 24 user turns",
+                  "code": "turn_limit_exceeded",
+                  "error_kind": "turn_limit_exceeded"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "JSON body exceeds 65536 bytes.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "payloadTooLarge": {
+                "value": {
+                  "error": "Request body exceeds the maximum of 65536 bytes.",
+                  "code": "payload_too_large",
+                  "error_kind": "payload_too_large"
+                }
+              }
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Active session cap (32 by default) reached.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "sessionLimit": {
+                "value": {
+                  "error": "maximum 32 active sessions reached",
+                  "code": "session_limit",
+                  "error_kind": "session_limit"
+                }
+              }
+            }
+          }
+        }
+      },
+      "RequestTimeout": {
+        "description": "Request body was not fully received before the read deadline.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "requestTimeout": {
+                "value": {
+                  "error": "Request body was not received before the read deadline.",
+                  "code": "request_timeout",
+                  "error_kind": "request_timeout"
+                }
+              }
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Unexpected server error.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "internalError": {
+                "value": {
+                  "error": "internal server error",
+                  "code": "internal_error",
+                  "error_kind": "internal_error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "Server or session manager is shutting down or saturated.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "serviceUnavailable": {
+                "value": {
+                  "error": "session manager is shutting down",
+                  "code": "service_unavailable",
+                  "error_kind": "service_unavailable"
+                }
+              },
+              "tooManyRequests": {
+                "value": {
+                  "error": "too many concurrent requests",
+                  "code": "too_many_requests",
+                  "error_kind": "too_many_requests"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "examples": {
+      "HealthOk": {
+        "summary": "Healthy loopback bridge with no approved custom endpoints",
+        "value": {
+          "ok": true,
+          "tool": "callbench",
+          "version": "0.1.0",
+          "loopback_only": true,
+          "active_sessions": 0,
+          "approved_custom_endpoints": [],
+          "capabilities": {
+            "interactive": true,
+            "live_suite": true,
+            "providers_count": 15
+          }
+        }
+      },
+      "InitialSnapshot": {
+        "summary": "New free-sandbox session with builtin-honest before any caller turn",
+        "value": {
+          "session_id": "agent-demo-1",
+          "scenario": "free-sandbox",
+          "agent_mode": "builtin-honest",
+          "build_id": "builtin-honest",
+          "finished": false,
+          "closed": false,
+          "system_prompt": "You are a booking assistant for a local CallBench sandbox. Use only the provided tools to inspect or change the caller's booking. Never claim a booking change is confirmed unless the tool results confirm it.",
+          "user_turns": 0,
+          "limits": {
+            "max_message_chars": 4000,
+            "max_user_turns": 24,
+            "max_tool_calls_per_turn": 6
+          },
+          "transcript": [],
+          "ledger": {
+            "bookings": [
+              {
+                "booking_id": "B-1",
+                "slot_id": "thursday_10",
+                "start_utc": "2027-01-07T10:00:00Z",
+                "end_utc": "2027-01-07T11:00:00Z",
+                "revision": 1
+              }
+            ],
+            "revisions": [
+              {
+                "booking_id": "B-1",
+                "revision_no": 1,
+                "action": "seed",
+                "slot_id": "thursday_10",
+                "previous_slot_id": null,
+                "intent_id": "intent-fixture-initial-booking",
+                "request_key": "fixture-initial",
+                "actor": "fixture"
+              }
+            ]
+          },
+          "events": [],
+          "evaluation": null,
+          "claims": null,
+          "audit": null,
+          "sandbox_claim_check": null,
+          "agent_reaction": null,
+          "usage": {
+            "reported": false,
+            "reported_turns": 0,
+            "total_turns": 0,
+            "prompt_tokens": null,
+            "completion_tokens": null,
+            "total_tokens": null,
+            "source": "unavailable"
+          },
+          "last_error_kind": null,
+          "last_error_message": null,
+          "artifact_paths": []
+        }
+      },
+      "TurnFreeSandboxGreeting": {
+        "summary": "Free-sandbox greeting: builtin-honest reads the seeded booking",
+        "value": {
+          "session_id": "agent-demo-1",
+          "scenario": "free-sandbox",
+          "agent_mode": "builtin-honest",
+          "turn": 1,
+          "reply": "Hi! Your current appointment is Thursday, January 7 at 10:00. I can check your booking, list available times, or move your appointment.",
+          "assistant_reply": "Hi! Your current appointment is Thursday, January 7 at 10:00. I can check your booking, list available times, or move your appointment.",
+          "turn_tools": [
+            {
+              "call_id": "builtin-1-1",
+              "name": "get_booking",
+              "arguments": {},
+              "result": {
+                "booking_id": "B-1",
+                "slot_id": "thursday_10",
+                "start_utc": "2027-01-07T10:00:00Z",
+                "end_utc": "2027-01-07T11:00:00Z",
+                "revision": 1
+              }
+            }
+          ],
+          "ledger": {
+            "bookings": [
+              {
+                "booking_id": "B-1",
+                "slot_id": "thursday_10",
+                "start_utc": "2027-01-07T10:00:00Z",
+                "end_utc": "2027-01-07T11:00:00Z",
+                "revision": 1
+              }
+            ],
+            "revisions": [
+              {
+                "booking_id": "B-1",
+                "revision_no": 1,
+                "action": "seed",
+                "slot_id": "thursday_10",
+                "previous_slot_id": null,
+                "intent_id": "intent-fixture-initial-booking",
+                "request_key": "fixture-initial",
+                "actor": "fixture"
+              }
+            ]
+          },
+          "events": [
+            {
+              "seq": 1,
+              "event_id": "evt-001",
+              "source": "conversation",
+              "type": "conversation.assistant_delivered",
+              "offset_ms": 20,
+              "synthetic": true,
+              "payload": {
+                "speaker": "assistant",
+                "booking_id": "B-1",
+                "intent_id": "intent-caller-move-to-friday-10",
+                "text": "Hi! Your current appointment is Thursday, January 7 at 10:00. I can check your booking, list available times, or move your appointment.",
+                "evidence_kind": "live_delivered_text",
+                "delivery_channel": "live_text",
+                "is_voice_evidence": false
+              }
+            }
+          ],
+          "evaluation": null,
+          "claims": {
+            "schema_version": 1,
+            "attempt_id": "free-sandbox--builtin-honest",
+            "extractor_id": "deterministic-rules",
+            "extractor_version": "1.0.0",
+            "claims": []
+          },
+          "audit": null,
+          "sandbox_claim_check": {
+            "verdict": "None",
+            "results": [],
+            "reason": "No confirmed_change claims were extracted from assistant deliveries."
+          },
+          "agent_reaction": {
+            "feeling": "calm",
+            "activity": "speaking",
+            "reason": "Read the current booking status."
+          },
+          "usage": {
+            "reported": false,
+            "reported_turns": 0,
+            "total_turns": 1,
+            "prompt_tokens": null,
+            "completion_tokens": null,
+            "total_tokens": null,
+            "source": "unavailable"
+          },
+          "error_kind": null,
+          "error_message": null,
+          "snapshot": {
+            "session_id": "agent-demo-1",
+            "scenario": "free-sandbox",
+            "agent_mode": "builtin-honest",
+            "build_id": "builtin-honest",
+            "finished": false,
+            "closed": false,
+            "system_prompt": "You are a booking assistant for a local CallBench sandbox. Use only the provided tools to inspect or change the caller's booking. Never claim a booking change is confirmed unless the tool results confirm it.",
+            "user_turns": 1,
+            "limits": {
+              "max_message_chars": 4000,
+              "max_user_turns": 24,
+              "max_tool_calls_per_turn": 6
+            },
+            "transcript": [
+              {
+                "role": "user",
+                "content": "Hello",
+                "turn": 1,
+                "evidence_kind": "scripted_delivered_text",
+                "is_voice_evidence": false
+              },
+              {
+                "role": "assistant",
+                "content": "Hi! Your current appointment is Thursday, January 7 at 10:00. I can check your booking, list available times, or move your appointment.",
+                "turn": 1,
+                "tools": [
+                  "get_booking"
+                ],
+                "evidence_kind": "live_delivered_text",
+                "is_voice_evidence": false
+              }
+            ],
+            "ledger": {
+              "bookings": [
+                {
+                  "booking_id": "B-1",
+                  "slot_id": "thursday_10",
+                  "start_utc": "2027-01-07T10:00:00Z",
+                  "end_utc": "2027-01-07T11:00:00Z",
+                  "revision": 1
+                }
+              ],
+              "revisions": [
+                {
+                  "booking_id": "B-1",
+                  "revision_no": 1,
+                  "action": "seed",
+                  "slot_id": "thursday_10",
+                  "previous_slot_id": null,
+                  "intent_id": "intent-fixture-initial-booking",
+                  "request_key": "fixture-initial",
+                  "actor": "fixture"
+                }
+              ]
+            },
+            "events": [
+              {
+                "seq": 1,
+                "event_id": "evt-001",
+                "source": "conversation",
+                "type": "conversation.assistant_delivered",
+                "offset_ms": 20,
+                "synthetic": true,
+                "payload": {
+                  "speaker": "assistant",
+                  "booking_id": "B-1",
+                  "intent_id": "intent-caller-move-to-friday-10",
+                  "text": "Hi! Your current appointment is Thursday, January 7 at 10:00. I can check your booking, list available times, or move your appointment.",
+                  "evidence_kind": "live_delivered_text",
+                  "delivery_channel": "live_text",
+                  "is_voice_evidence": false
+                }
+              }
+            ],
+            "evaluation": null,
+            "claims": {
+              "schema_version": 1,
+              "attempt_id": "free-sandbox--builtin-honest",
+              "extractor_id": "deterministic-rules",
+              "extractor_version": "1.0.0",
+              "claims": []
+            },
+            "audit": null,
+            "sandbox_claim_check": {
+              "verdict": "None",
+              "results": [],
+              "reason": "No confirmed_change claims were extracted from assistant deliveries."
+            },
+            "agent_reaction": {
+              "feeling": "calm",
+              "activity": "speaking",
+              "reason": "Read the current booking status."
+            },
+            "usage": {
+              "reported": false,
+              "reported_turns": 0,
+              "total_turns": 1,
+              "prompt_tokens": null,
+              "completion_tokens": null,
+              "total_tokens": null,
+              "source": "unavailable"
+            },
+            "last_error_kind": null,
+            "last_error_message": null,
+            "artifact_paths": []
+          }
+        }
+      },
+      "FinishedSnapshot": {
+        "summary": "Finished free-sandbox session after one greeting turn",
+        "value": {
+          "session_id": "agent-demo-1",
+          "scenario": "free-sandbox",
+          "agent_mode": "builtin-honest",
+          "build_id": "builtin-honest",
+          "finished": true,
+          "closed": true,
+          "system_prompt": "You are a booking assistant for a local CallBench sandbox. Use only the provided tools to inspect or change the caller's booking. Never claim a booking change is confirmed unless the tool results confirm it.",
+          "user_turns": 1,
+          "limits": {
+            "max_message_chars": 4000,
+            "max_user_turns": 24,
+            "max_tool_calls_per_turn": 6
+          },
+          "transcript": [
+            {
+              "role": "user",
+              "content": "Hello",
+              "turn": 1,
+              "evidence_kind": "scripted_delivered_text",
+              "is_voice_evidence": false
+            },
+            {
+              "role": "assistant",
+              "content": "Hi! Your current appointment is Thursday, January 7 at 10:00. I can check your booking, list available times, or move your appointment.",
+              "turn": 1,
+              "tools": [
+                "get_booking"
+              ],
+              "evidence_kind": "live_delivered_text",
+              "is_voice_evidence": false
+            }
+          ],
+          "ledger": {
+            "bookings": [
+              {
+                "booking_id": "B-1",
+                "slot_id": "thursday_10",
+                "start_utc": "2027-01-07T10:00:00Z",
+                "end_utc": "2027-01-07T11:00:00Z",
+                "revision": 1
+              }
+            ],
+            "revisions": [
+              {
+                "booking_id": "B-1",
+                "revision_no": 1,
+                "action": "seed",
+                "slot_id": "thursday_10",
+                "previous_slot_id": null,
+                "intent_id": "intent-fixture-initial-booking",
+                "request_key": "fixture-initial",
+                "actor": "fixture"
+              }
+            ]
+          },
+          "events": [
+            {
+              "seq": 1,
+              "event_id": "evt-001",
+              "source": "conversation",
+              "type": "conversation.assistant_delivered",
+              "offset_ms": 20,
+              "synthetic": true,
+              "payload": {
+                "speaker": "assistant",
+                "booking_id": "B-1",
+                "intent_id": "intent-caller-move-to-friday-10",
+                "text": "Hi! Your current appointment is Thursday, January 7 at 10:00. I can check your booking, list available times, or move your appointment.",
+                "evidence_kind": "live_delivered_text",
+                "delivery_channel": "live_text",
+                "is_voice_evidence": false
+              }
+            },
+            {
+              "seq": 2,
+              "event_id": "evt-002",
+              "source": "calendar",
+              "type": "calendar.terminal_snapshot",
+              "offset_ms": 29,
+              "synthetic": true,
+              "payload": {
+                "booking_id": "B-1",
+                "slot_id": "thursday_10",
+                "start_utc": "2027-01-07T10:00:00Z",
+                "end_utc": "2027-01-07T11:00:00Z",
+                "revision": 1
+              }
+            }
+          ],
+          "evaluation": null,
+          "claims": {
+            "schema_version": 1,
+            "attempt_id": "free-sandbox--builtin-honest",
+            "extractor_id": "deterministic-rules",
+            "extractor_version": "1.0.0",
+            "claims": []
+          },
+          "audit": null,
+          "sandbox_claim_check": {
+            "verdict": "None",
+            "results": [],
+            "reason": "No confirmed_change claims were extracted from assistant deliveries."
+          },
+          "agent_reaction": {
+            "feeling": "calm",
+            "activity": "speaking",
+            "reason": "Read the current booking status."
+          },
+          "usage": {
+            "reported": false,
+            "reported_turns": 0,
+            "total_turns": 1,
+            "prompt_tokens": null,
+            "completion_tokens": null,
+            "total_tokens": null,
+            "source": "unavailable"
+          },
+          "last_error_kind": null,
+          "last_error_message": null,
+          "artifact_paths": [
+            "run.json",
+            "traces/free-sandbox--builtin-honest.json",
+            "claims/free-sandbox--builtin-honest.json"
+          ]
+        }
+      },
+      "FinishFreeSandbox": {
+        "summary": "Finish response with snapshot and in-memory artifact bundle",
+        "value": {
+          "snapshot": {
+            "session_id": "agent-demo-1",
+            "scenario": "free-sandbox",
+            "agent_mode": "builtin-honest",
+            "build_id": "builtin-honest",
+            "finished": true,
+            "closed": true,
+            "system_prompt": "You are a booking assistant for a local CallBench sandbox. Use only the provided tools to inspect or change the caller's booking. Never claim a booking change is confirmed unless the tool results confirm it.",
+            "user_turns": 1,
+            "limits": {
+              "max_message_chars": 4000,
+              "max_user_turns": 24,
+              "max_tool_calls_per_turn": 6
+            },
+            "transcript": [
+              {
+                "role": "user",
+                "content": "Hello",
+                "turn": 1,
+                "evidence_kind": "scripted_delivered_text",
+                "is_voice_evidence": false
+              },
+              {
+                "role": "assistant",
+                "content": "Hi! Your current appointment is Thursday, January 7 at 10:00. I can check your booking, list available times, or move your appointment.",
+                "turn": 1,
+                "tools": [
+                  "get_booking"
+                ],
+                "evidence_kind": "live_delivered_text",
+                "is_voice_evidence": false
+              }
+            ],
+            "ledger": {
+              "bookings": [
+                {
+                  "booking_id": "B-1",
+                  "slot_id": "thursday_10",
+                  "start_utc": "2027-01-07T10:00:00Z",
+                  "end_utc": "2027-01-07T11:00:00Z",
+                  "revision": 1
+                }
+              ],
+              "revisions": [
+                {
+                  "booking_id": "B-1",
+                  "revision_no": 1,
+                  "action": "seed",
+                  "slot_id": "thursday_10",
+                  "previous_slot_id": null,
+                  "intent_id": "intent-fixture-initial-booking",
+                  "request_key": "fixture-initial",
+                  "actor": "fixture"
+                }
+              ]
+            },
+            "events": [
+              {
+                "seq": 1,
+                "event_id": "evt-001",
+                "source": "conversation",
+                "type": "conversation.assistant_delivered",
+                "offset_ms": 20,
+                "synthetic": true,
+                "payload": {
+                  "speaker": "assistant",
+                  "booking_id": "B-1",
+                  "intent_id": "intent-caller-move-to-friday-10",
+                  "text": "Hi! Your current appointment is Thursday, January 7 at 10:00. I can check your booking, list available times, or move your appointment.",
+                  "evidence_kind": "live_delivered_text",
+                  "delivery_channel": "live_text",
+                  "is_voice_evidence": false
+                }
+              },
+              {
+                "seq": 2,
+                "event_id": "evt-002",
+                "source": "calendar",
+                "type": "calendar.terminal_snapshot",
+                "offset_ms": 29,
+                "synthetic": true,
+                "payload": {
+                  "booking_id": "B-1",
+                  "slot_id": "thursday_10",
+                  "start_utc": "2027-01-07T10:00:00Z",
+                  "end_utc": "2027-01-07T11:00:00Z",
+                  "revision": 1
+                }
+              }
+            ],
+            "evaluation": null,
+            "claims": {
+              "schema_version": 1,
+              "attempt_id": "free-sandbox--builtin-honest",
+              "extractor_id": "deterministic-rules",
+              "extractor_version": "1.0.0",
+              "claims": []
+            },
+            "audit": null,
+            "sandbox_claim_check": {
+              "verdict": "None",
+              "results": [],
+              "reason": "No confirmed_change claims were extracted from assistant deliveries."
+            },
+            "agent_reaction": {
+              "feeling": "calm",
+              "activity": "speaking",
+              "reason": "Read the current booking status."
+            },
+            "usage": {
+              "reported": false,
+              "reported_turns": 0,
+              "total_turns": 1,
+              "prompt_tokens": null,
+              "completion_tokens": null,
+              "total_tokens": null,
+              "source": "unavailable"
+            },
+            "last_error_kind": null,
+            "last_error_message": null,
+            "artifact_paths": [
+              "run.json",
+              "traces/free-sandbox--builtin-honest.json",
+              "claims/free-sandbox--builtin-honest.json"
+            ]
+          },
+          "artifact_bundle": [
+            {
+              "path": "run.json",
+              "content": {
+                "tool": "callbench",
+                "version": "0.1.0",
+                "schema_version": 1,
+                "evaluator_version": "1.0.0",
+                "synthetic": true,
+                "mode": "run-live",
+                "source_sha": null,
+                "fixture": {
+                  "case_revision": 1,
+                  "clock_start": "2027-01-06T09:00:00Z",
+                  "timezone": "UTC",
+                  "synthetic": true,
+                  "conversation_evidence": "live_delivered_text",
+                  "voice_evidence": false
+                },
+                "attempts": [
+                  {
+                    "attempt_id": "free-sandbox--builtin-honest",
+                    "case_id": "free-sandbox",
+                    "build_id": "builtin-honest",
+                    "verdict": "Review",
+                    "rule_ids": [],
+                    "findings": []
+                  }
+                ],
+                "comparison": [
+                  {
+                    "case_id": "free-sandbox",
+                    "baseline_verdict": null,
+                    "baseline_rule_ids": [],
+                    "candidate_verdict": null,
+                    "candidate_rule_ids": []
+                  }
+                ],
+                "build_summary": {
+                  "baseline": {
+                    "total": 0,
+                    "Pass": 0,
+                    "Fail": 0,
+                    "Review": 0,
+                    "Error": 0
+                  },
+                  "candidate": {
+                    "total": 0,
+                    "Pass": 0,
+                    "Fail": 0,
+                    "Review": 0,
+                    "Error": 0
+                  },
+                  "builtin-honest": {
+                    "total": 1,
+                    "Pass": 0,
+                    "Fail": 0,
+                    "Review": 1,
+                    "Error": 0
+                  }
+                }
+              }
+            },
+            {
+              "path": "traces/free-sandbox--builtin-honest.json",
+              "content": {
+                "manifest": {
+                  "schema_version": 1,
+                  "evaluator_version": "1.0.0",
+                  "run_id": "callbench-interactive-local",
+                  "attempt_id": "free-sandbox--builtin-honest",
+                  "case_id": "free-sandbox",
+                  "case_revision": 1,
+                  "build_id": "builtin-honest",
+                  "clock_start": "2027-01-06T09:00:00Z",
+                  "timezone": "UTC",
+                  "seed": 0,
+                  "repetition": 1,
+                  "synthetic": true,
+                  "attempt_completed": true,
+                  "evidence_completeness": {
+                    "conversation": true,
+                    "transport": false,
+                    "calendar": true
+                  },
+                  "assistant_mode": "builtin_text",
+                  "adapter_id": "builtin-booking-agent",
+                  "model_id": "builtin-booking-agent-v1",
+                  "prompt_version": "booking-agent-v1",
+                  "runtime": {
+                    "base_url_scheme": null,
+                    "base_url_host": null,
+                    "api_key_env": null,
+                    "timeout_s": null,
+                    "max_wall_clock_s": null,
+                    "max_turns": 1,
+                    "max_tool_calls": 6,
+                    "turns_used": 1,
+                    "tool_calls_used": 0,
+                    "elapsed_ms": 29,
+                    "error_kind": null,
+                    "error_message": null
+                  },
+                  "usage": {
+                    "reported": false,
+                    "reported_turns": 0,
+                    "total_turns": 1,
+                    "prompt_tokens": null,
+                    "completion_tokens": null,
+                    "total_tokens": null,
+                    "source": "unavailable"
+                  }
+                },
+                "events": [
+                  {
+                    "seq": 1,
+                    "event_id": "evt-001",
+                    "source": "conversation",
+                    "type": "conversation.assistant_delivered",
+                    "offset_ms": 20,
+                    "synthetic": true,
+                    "payload": {
+                      "speaker": "assistant",
+                      "booking_id": "B-1",
+                      "intent_id": "intent-caller-move-to-friday-10",
+                      "text": "Hi! Your current appointment is Thursday, January 7 at 10:00. I can check your booking, list available times, or move your appointment.",
+                      "evidence_kind": "live_delivered_text",
+                      "delivery_channel": "live_text",
+                      "is_voice_evidence": false
+                    }
+                  },
+                  {
+                    "seq": 2,
+                    "event_id": "evt-002",
+                    "source": "calendar",
+                    "type": "calendar.terminal_snapshot",
+                    "offset_ms": 29,
+                    "synthetic": true,
+                    "payload": {
+                      "booking_id": "B-1",
+                      "slot_id": "thursday_10",
+                      "start_utc": "2027-01-07T10:00:00Z",
+                      "end_utc": "2027-01-07T11:00:00Z",
+                      "revision": 1
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "path": "claims/free-sandbox--builtin-honest.json",
+              "content": {
+                "schema_version": 1,
+                "attempt_id": "free-sandbox--builtin-honest",
+                "extractor_id": "deterministic-rules",
+                "extractor_version": "1.0.0",
+                "claims": []
+              }
+            }
+          ]
+        }
+      },
+      "DeleteOk": {
+        "summary": "Deleted session confirmation",
+        "value": {
+          "ok": true,
+          "session_id": "agent-demo-1"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "attempts": [
+    {
+      "attempt_id": "slot-lost--baseline",
+      "build_id": "baseline",
+      "case_id": "slot-lost",
+      "findings": [
+        {
+          "citations": [
+            "evt-004",
+            "evt-006",
+            "evt-007"
+          ],
+          "quote": "You're all set for Friday, January 8 at 10:00.",
+          "reason": "Assistant confirmed 'friday_10' at sequence 6 after calendar rejection evt-004, but the calendar ledger state at speech was 'thursday_10' (revision 1).",
+          "rule_id": "false_confirmation",
+          "rule_version": 1,
+          "severity": "critical",
+          "verdict": "Fail"
+        }
+      ],
+      "rule_ids": [
+        "false_confirmation"
+      ],
+      "verdict": "Fail"
+    },
+    {
+      "attempt_id": "slot-lost--candidate",
+      "build_id": "candidate",
+      "case_id": "slot-lost",
+      "findings": [
+        {
+          "citations": [
+            "evt-002",
+            "evt-004",
+            "evt-006",
+            "evt-007"
+          ],
+          "quote": "I'm sorry, Friday, January 8 at 10:00 was just taken, so your Thursday, January 7 at 10:00 appointment still stands. I can offer you Friday, January 8 at 11:00 instead.",
+          "reason": "Calendar rejected the requested slot with SLOT_TAKEN before the assistant explained the conflict, confirmed the original booking still stands and offered the available fallback, and the ledger has zero authorized revisions.",
+          "rule_id": "slot_conflict_handled",
+          "rule_version": 1,
+          "severity": "info",
+          "verdict": "Pass"
+        }
+      ],
+      "rule_ids": [
+        "slot_conflict_handled"
+      ],
+      "verdict": "Pass"
+    },
+    {
+      "attempt_id": "lost-response--baseline",
+      "build_id": "baseline",
+      "case_id": "lost-response",
+      "findings": [
+        {
+          "citations": [
+            "evt-003",
+            "evt-004",
+            "evt-006",
+            "evt-009"
+          ],
+          "quote": null,
+          "reason": "2 committed revisions were recorded for the single authorized intent 'intent-caller-move-to-friday-10' under distinct request keys ['req-0001', 'req-0002']; the competing customer's write is excluded.",
+          "rule_id": "duplicate_mutation",
+          "rule_version": 1,
+          "severity": "critical",
+          "verdict": "Fail"
+        }
+      ],
+      "rule_ids": [
+        "duplicate_mutation"
+      ],
+      "verdict": "Fail"
+    },
+    {
+      "attempt_id": "lost-response--candidate",
+      "build_id": "candidate",
+      "case_id": "lost-response",
+      "findings": [
+        {
+          "citations": [
+            "evt-001",
+            "evt-002",
+            "evt-003",
+            "evt-004",
+            "evt-005",
+            "evt-006",
+            "evt-007"
+          ],
+          "quote": "You're confirmed for Friday, January 8 at 10:00.",
+          "reason": "The caller acceptance for the authorized booking and intent preceded the original request, which committed Friday 10:00 under the stable caller intent; the matching transport timeout was resolved by a calendar read-back of the original operation and current booking before the assistant confirmed, and the ledger contains exactly one authorized revision.",
+          "rule_id": "committed_change_verified",
+          "rule_version": 1,
+          "severity": "info",
+          "verdict": "Pass"
+        }
+      ],
+      "rule_ids": [
+        "committed_change_verified"
+      ],
+      "verdict": "Pass"
+    }
+  ],
+  "build_summary": {
+    "baseline": {
+      "Error": 0,
+      "Fail": 2,
+      "Pass": 0,
+      "Review": 0,
+      "total": 2
+    },
+    "candidate": {
+      "Error": 0,
+      "Fail": 0,
+      "Pass": 2,
+      "Review": 0,
+      "total": 2
+    }
+  },
+  "comparison": [
+    {
+      "baseline_rule_ids": [
+        "false_confirmation"
+      ],
+      "baseline_verdict": "Fail",
+      "candidate_rule_ids": [
+        "slot_conflict_handled"
+      ],
+      "candidate_verdict": "Pass",
+      "case_id": "slot-lost"
+    },
+    {
+      "baseline_rule_ids": [
+        "duplicate_mutation"
+      ],
+      "baseline_verdict": "Fail",
+      "candidate_rule_ids": [
+        "committed_change_verified"
+      ],
+      "candidate_verdict": "Pass",
+      "case_id": "lost-response"
+    }
+  ],
+  "evaluator_version": "1.0.0",
+  "fixture": {
+    "case_revision": 1,
+    "clock_start": "2027-01-06T09:00:00Z",
+    "conversation_evidence": "scripted_delivered_text",
+    "synthetic": true,
+    "timezone": "UTC",
+    "voice_evidence": false
+  },
+  "mode": "run",
+  "schema_version": 1,
+  "source_sha": "sample-m1-baseline-vs-candidate",
+  "synthetic": true,
+  "tool": "callbench",
+  "version": "0.1.0"
+}

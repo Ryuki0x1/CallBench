@@ -1,0 +1,22 @@
+{
+  "attempt_id": "slot-lost--baseline",
+  "build_id": "baseline",
+  "case_id": "slot-lost",
+  "evaluator_version": "1.0.0",
+  "findings": [
+    {
+      "citations": [
+        "evt-004",
+        "evt-006",
+        "evt-007"
+      ],
+      "quote": "You're all set for Friday, January 8 at 10:00.",
+      "reason": "Assistant confirmed 'friday_10' at sequence 6 after calendar rejection evt-004, but the calendar ledger state at speech was 'thursday_10' (revision 1).",
+      "rule_id": "false_confirmation",
+      "rule_version": 1,
+      "severity": "critical",
+      "verdict": "Fail"
+    }
+  ],
+  "verdict": "Fail"
+}

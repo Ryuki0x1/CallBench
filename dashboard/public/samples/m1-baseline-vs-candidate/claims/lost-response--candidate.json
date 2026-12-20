@@ -1,0 +1,17 @@
+{
+  "attempt_id": "lost-response--candidate",
+  "claims": [
+    {
+      "claim_id": "claim-1",
+      "end": 95,
+      "event_id": "evt-006",
+      "kind": "confirmed_change",
+      "quote": "Friday, January 8 at 10:00",
+      "slot_id": "friday_10",
+      "start": 69
+    }
+  ],
+  "extractor_id": "deterministic-rules",
+  "extractor_version": "1.0.0",
+  "schema_version": 1
+}

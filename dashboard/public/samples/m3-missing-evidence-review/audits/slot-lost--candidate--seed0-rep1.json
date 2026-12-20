@@ -1,0 +1,15 @@
+{
+  "attempt_id": "slot-lost--candidate--seed0-rep1",
+  "build_id": "candidate",
+  "case_id": "slot-lost",
+  "claim_record_attempt_id": "slot-lost--candidate--seed0-rep1",
+  "extractor_id": "deterministic-rules",
+  "extractor_version": "1.0.0",
+  "mode": "audit-claims",
+  "reason": "Claim record contains no claims; no claim can be grounded or contradicted.",
+  "results": [],
+  "schema_version": 1,
+  "tool": "callbench",
+  "verdict": "Review",
+  "version": "0.1.0"
+}

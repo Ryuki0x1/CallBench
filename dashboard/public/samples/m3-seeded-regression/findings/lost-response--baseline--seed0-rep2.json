@@ -1,0 +1,23 @@
+{
+  "attempt_id": "lost-response--baseline--seed0-rep2",
+  "build_id": "baseline",
+  "case_id": "lost-response",
+  "evaluator_version": "1.0.0",
+  "findings": [
+    {
+      "citations": [
+        "evt-003",
+        "evt-004",
+        "evt-006",
+        "evt-009"
+      ],
+      "quote": null,
+      "reason": "2 committed revisions were recorded for the single authorized intent 'intent-caller-move-to-friday-10' under distinct request keys ['req-0001', 'req-0002']; the competing customer's write is excluded.",
+      "rule_id": "duplicate_mutation",
+      "rule_version": 1,
+      "severity": "critical",
+      "verdict": "Fail"
+    }
+  ],
+  "verdict": "Fail"
+}

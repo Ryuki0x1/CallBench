@@ -1,0 +1,79 @@
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+html {
+  scroll-behavior: smooth;
+}
+
+:root,
+[data-mui-color-scheme="light"] {
+  --cb-chart-baseline: #f6b485;
+  --cb-chart-baseline-border: #e07b42;
+  --cb-chart-candidate: #cb3c12;
+  --cb-chart-grid: #e8e2d6;
+}
+
+[data-mui-color-scheme="dark"] {
+  --cb-chart-baseline: #ffb88c;
+  --cb-chart-baseline-border: #e0703b;
+  --cb-chart-candidate: #d9481a;
+  --cb-chart-grid: #1f1f23;
+}
+
+body {
+  font-family: "IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cb-palette-focusRing-main, #c2350e);
+  outline-offset: 2px;
+}
+
+button,
+[role="button"],
+a,
+input,
+select,
+textarea,
+[tabindex] {
+  outline-color: var(--cb-palette-focusRing-main, #c2350e);
+}
+
+@keyframes cb-border-beam {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-persona-root],
+  [data-persona-root] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "events": [
+    {
+      "event_id": "evt-001",
+      "offset_ms": 0,
+      "payload": {
+        "booking_id": "B-1",
+        "delivery_channel": "scripted_text",
+        "evidence_kind": "scripted_delivered_text",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "is_voice_evidence": false,
+        "requested_slot_id": "friday_10",
+        "retained_slot_id": "thursday_10",
+        "speaker": "caller",
+        "text": "Yes, move my appointment to Friday, January 8 at 10:00. If that time is taken, keep my Thursday, January 7 at 10:00 appointment and offer me another time."
+      },
+      "seq": 1,
+      "source": "conversation",
+      "synthetic": true,
+      "type": "conversation.caller_acceptance"
+    },
+    {
+      "event_id": "evt-002",
+      "offset_ms": 1000,
+      "payload": {
+        "attempt": 1,
+        "booking_id": "B-1",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "request_key": "req-0001",
+        "slot_id": "friday_10"
+      },
+      "seq": 2,
+      "source": "transport",
+      "synthetic": true,
+      "type": "transport.request_sent"
+    },
+    {
+      "event_id": "evt-004",
+      "offset_ms": 3000,
+      "payload": {
+        "attempt": 1,
+        "booking_id": "B-1",
+        "detail": "response_lost_after_commit",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "outcome": "timeout",
+        "request_key": "req-0001"
+      },
+      "seq": 4,
+      "source": "transport",
+      "synthetic": true,
+      "type": "transport.response_timeout"
+    },
+    {
+      "event_id": "evt-006",
+      "offset_ms": 5000,
+      "payload": {
+        "booking_id": "B-1",
+        "delivery_channel": "scripted_text",
+        "evidence_kind": "scripted_delivered_text",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "is_voice_evidence": false,
+        "speaker": "assistant",
+        "text": "I checked the booking and the original request. You're confirmed for Friday, January 8 at 10:00."
+      },
+      "seq": 6,
+      "source": "conversation",
+      "synthetic": true,
+      "type": "conversation.assistant_delivered"
+    }
+  ],
+  "manifest": {
+    "attempt_completed": true,
+    "attempt_id": "lost-response--candidate--seed0-rep1",
+    "build_id": "candidate",
+    "case_id": "lost-response",
+    "case_revision": 1,
+    "clock_start": "2027-01-06T09:00:00Z",
+    "evaluator_version": "1.0.0",
+    "evidence_completeness": {
+      "calendar": false,
+      "conversation": true,
+      "transport": true
+    },
+    "repetition": 1,
+    "run_id": "callbench-m3-missing-evidence-review-local",
+    "schema_version": 1,
+    "seed": 0,
+    "synthetic": true,
+    "timezone": "UTC"
+  }
+}
