@@ -1,6 +1,14 @@
 # Delivery plan and decision log
 
-All milestones are proposals. No implementation has started.
+## Current position
+
+The local runner, evidence replay, text claim audit, React dashboard, OpenAI-compatible model tests and booking sandbox are available. Optional Groq speech has returned live WAV audio. Browser dictation and synthesized playback still need a real device walkthrough. The evaluator uses delivered text. Recording exactly what a caller heard is a future milestone.
+
+Local automation includes [offline MCP tools](mcp.md) and a [six-operation HTTP contract](agent-api.md) for built-in sessions. Durable staging jobs remain planned.
+
+**Next product milestone** · [Bring your own agent](external-agents.md). Start with an independently runnable receptionist. Connect it through a generic conversation adapter, inject the two booking failures and compare its replies with a separate booking event source. Keep further persona work secondary until a new developer can reproduce this flow.
+
+The table below records long-term acceptance criteria. A working local feature can cover part of a milestone without satisfying the production criteria.
 
 The product goal is a self-hosted release test an engineer can run against a staging voice agent before shipping a change. A team should be able to connect its agent and test booking system, run a versioned suite by hand or from an automation workflow, and trace the release decision to what the caller heard and what the booking system recorded.
 
@@ -8,19 +16,28 @@ The product goal is a self-hosted release test an engineer can run against a sta
 | --- | --- | --- |
 | 1. Evidence | Offline calendar, two scripted builds, conflict and lost-response fixtures, and the first Git and PR CI workflow | Detect a false confirmation and a duplicate independently. A clean CI checkout reproduces the findings offline and publishes the evidence report with the tested commit SHA. |
 | 2. Live text | One model-backed assistant, bounded caller, frozen variants and claim extractor | A reviewer can follow each claim to its source. Invalid spans abstain. Usage and incomplete attempts remain visible. |
-| 3. Comparison | Paired report, timeline, reviewer notes and versioned suite | Find a seeded regression even when total passes increase. Show why a missing trace prevents clearance. |
+| 3. Comparison | React dashboard with paired release comparison, evidence timeline, reviewer notes and versioned suite | Load saved CallBench runs. Find a seeded regression even when total passes increase, open the claim and booking record behind it, and show why a missing trace prevents clearance. |
 | 4. Voice | Local synthetic audio loop and interruption fixture | Reproduce a speech-only failure, play the relevant audio and distinguish spoken from cancelled words. |
 | 5. Staging service | Self-hosted runner with a versioned run API, durable run records, staging adapters, and automated staging deployment and rollback | An artifact built from a reviewed commit passes staging smoke checks. A run records delivered voice evidence and independent booking changes. Repeating a submission returns the same run ID. A restart preserves completed evidence, and a rollback drill restores the previous healthy artifact. |
 | 6. n8n release workflow | Importable n8n workflow that starts a suite for a pinned candidate build and returns CallBench's release decision and evidence link | A clean candidate clears the release check. A critical regression blocks it. Missing evidence or an unavailable runner holds it for triage. A retried submission returns the original run, and a delayed result can be retrieved using its run ID. |
 | 7. Operational pilot and proof of work | Self-hosting guide, staging setup and recovery instructions, reproducible offline suite, and measured pilot report | An engineer follows the guide to run a staging comparison through n8n, opens the evidence behind a blocked release, and reruns against the corrected build. A fresh checkout also reproduces the offline suite without keys. |
 | 8. MCP integration | MCP server backed by the versioned run API so an AI agent can start a staging suite and inspect its findings | An MCP client submits a suite, retrieves its status by run ID, and cites the finding and evidence for a blocked release. Retried submissions and access checks behave the same through HTTP and MCP. |
 
+## Dashboard scope and entry criteria
+
+- Keep the dashboard and static report aligned with replayed verdicts and citations.
+- Maintain two linked views. The release comparison shows baseline and candidate builds, verdict changes, and unresolved cases. The case inspector opens the exact delivered phrase beside the transport events and authoritative booking ledger. Bring in audio playback when the voice milestone can capture it and scenario editing once repeated use exposes what engineers need to change.
+- Load saved run artifacts through a typed reader. Show genuine loading, empty, invalid, and incomplete states. Keep release decisions in the evaluator and use the same saved results in the static report and dashboard.
+- Use official shadcn/ui components for the core controls. At dashboard kickoff, verify and source specific components from the official Magic UI and Rare UI registries where they support the workflow. The UI brief must name each selected component, its upstream source, its dependencies and license, and the view where it belongs. Verify the console at desktop and narrow widths, with keyboard navigation and reduced motion. Use the evidence timeline and comparison hierarchy to drive the visual design.
+
 ## Engineering workflow and CI/CD
 
-### Git and review
+### Git, worktrees, and named sessions
 
-- Develop in feature branches and isolate concurrent changes in separate worktrees. Link the pull request to the tested commit and keep the evidence report for review.
-- Debug records capture the observed commit, fixture revision, reproduction command, result, and fix. Review records capture the tested commit and checks. Run the checks again when the implementation changes.
+- Build local-first on short-lived branches such as `feat/cb-101-offline-runner` and `fix/cb-102-replay-order`, integrating locally after local verification checks and independent read-only review pass. Apply GitHub PRs and protected remote `main` when publishing to GitHub.
+- Give each concurrent writer a separate T3 worktree and branch from an explicit base SHA. The orchestrator defines the interface, file ownership, dependencies, and acceptance checks before assigning work. Run independent scopes in parallel and sequence work that shares files or needs a contract change. Integrate into a feature branch and rerun the checks on the combined change.
+- Name each build, debug, review, and recheck session with its work item and scope. Examples include `CB-101 Build · Offline runner`, `CB-102 Debug · Replay event order`, `CB-101 Review 01 · Sol · Evidence and replay`, `CB-202 Review 01 · Neon · Runtime adapter`, and `CB-202 Review 02 · Helium · Edge-case recheck`. Keep session links and the actual builder or reviewer identity and model in the internal handoff.
+- Record the branch, worktree, and full base and head commit SHAs for each session. Debug records also capture the observed SHA, clean or dirty checkout status, fixture revision, reproduction command, outcome, and fix SHA. If a local diff was involved, retain a reference to it. Review records identify the exact reviewed head, findings or approval, and verification evidence. A new head or changed integration diff gets a named recheck before merge. The independent reviewer works read-only.
 
 ### Build, deploy, and recover
 
@@ -38,7 +55,9 @@ The product goal is a self-hosted release test an engineer can run against a sta
 - **Apply the same release policy everywhere.** CallBench owns verdicts and release decisions. A confirmed critical violation blocks the release. Missing evidence, execution errors, and new failures pending triage hold it. A complete run that meets the release policy clears it. n8n passes that decision to the team or a downstream release check.
 - **Keep the service usable from CI.** The CLI and versioned HTTP API expose the same run result and evidence as the n8n workflow. Version the workflow export alongside the API contract, document the credentials and staging prerequisites, and include examples for successful runs, failures, and recovery.
 
-## HTTP API and MCP tools
+## Planned durable HTTP API and MCP tools
+
+The following contract describes future staging jobs. Local sessions and offline fixture tools do not provide durable job IDs, authentication or deployment controls.
 
 | HTTP API | MCP tool | Purpose |
 | --- | --- | --- |

@@ -1,0 +1,42 @@
+{
+  "name": "callbench-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "CallBench Milestone 3 standalone React release-comparison dashboard (local-only artifact reader).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@fontsource-variable/ibm-plex-sans": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@mui/icons-material": "9.6.0",
+    "@mui/material": "9.6.0",
+    "@mui/x-charts": "9.20.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "visi-react": "0.2.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.3.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

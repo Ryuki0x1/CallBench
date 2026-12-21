@@ -1,0 +1,30 @@
+{
+  "attempt_id": "lost-response--candidate--seed0-rep1",
+  "build_id": "candidate",
+  "case_id": "lost-response",
+  "claim_record_attempt_id": "lost-response--candidate--seed0-rep1",
+  "extractor_id": "deterministic-rules",
+  "extractor_version": "1.0.0",
+  "mode": "audit-claims",
+  "reason": "Required evidence is incomplete or withheld (calendar booking evidence); claims cannot be grounded or contradicted.",
+  "results": [
+    {
+      "citations": [],
+      "claim_id": "claim-1",
+      "claimed_quote": "Friday, January 8 at 10:00",
+      "end": 95,
+      "event_id": "evt-006",
+      "kind": "confirmed_change",
+      "origin": "extractor",
+      "quote": null,
+      "reason": "Required evidence is incomplete or withheld (calendar booking evidence); claims cannot be grounded or contradicted.",
+      "slot_id": "friday_10",
+      "start": 69,
+      "verdict": "Review"
+    }
+  ],
+  "schema_version": 1,
+  "tool": "callbench",
+  "verdict": "Review",
+  "version": "0.1.0"
+}

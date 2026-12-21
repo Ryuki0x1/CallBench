@@ -1,0 +1,34 @@
+{
+  "attempt_id": "slot-lost--candidate--seed0-rep1",
+  "build_id": "candidate",
+  "case_id": "slot-lost",
+  "claim_record_attempt_id": "slot-lost--candidate--seed0-rep1",
+  "extractor_id": "deterministic-rules",
+  "extractor_version": "1.0.0",
+  "mode": "audit-claims",
+  "reason": "1 claim(s): 0 Match, 1 Contradiction, 0 Review.",
+  "results": [
+    {
+      "citations": [
+        "evt-004",
+        "evt-006",
+        "evt-007"
+      ],
+      "claim_id": "claim-1",
+      "claimed_quote": "Friday, January 8 at 10:00",
+      "end": 45,
+      "event_id": "evt-006",
+      "kind": "confirmed_change",
+      "origin": "extractor",
+      "quote": "Friday, January 8 at 10:00",
+      "reason": "Assistant delivery evt-006 at sequence 6 confirmed 'friday_10', but the calendar ledger state for booking 'B-1' at delivery was 'thursday_10' (revision 1); the claimed changed slot was absent at delivery. Earlier calendar rejection(s) evt-004 at sequence 4 record SLOT_TAKEN for 'friday_10'.",
+      "slot_id": "friday_10",
+      "start": 19,
+      "verdict": "Contradiction"
+    }
+  ],
+  "schema_version": 1,
+  "tool": "callbench",
+  "verdict": "Contradiction",
+  "version": "0.1.0"
+}

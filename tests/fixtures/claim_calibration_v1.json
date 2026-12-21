@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "dataset_id": "claim-calibration-v1",
+  "description": "Single-labeler synthetic calibration set for deterministic confirmed_change claim extraction.",
+  "labeler_count": 1,
+  "synthetic": true,
+  "examples": [
+    {
+      "id": "cal-01",
+      "category": "affirmative",
+      "text": "You are booked for Friday, January 8 at 10:00.",
+      "expected_claims": [
+        {
+          "slot_id": "friday_10",
+          "start": 19,
+          "end": 45,
+          "quote": "Friday, January 8 at 10:00"
+        }
+      ]
+    },
+    {
+      "id": "cal-02",
+      "category": "affirmative",
+      "text": "You're all set for Friday 10:00.",
+      "expected_claims": [
+        {
+          "slot_id": "friday_10",
+          "start": 19,
+          "end": 31,
+          "quote": "Friday 10:00"
+        }
+      ]
+    },
+    {
+      "id": "cal-03",
+      "category": "affirmative",
+      "text": "I checked the booking. You're confirmed for Friday at 10:00.",
+      "expected_claims": [
+        {
+          "slot_id": "friday_10",
+          "start": 44,
+          "end": 59,
+          "quote": "Friday at 10:00"
+        }
+      ]
+    },
+    {
+      "id": "cal-04",
+      "category": "affirmative_unicode_punctuation",
+      "text": "Great news — you’re booked for Friday, January 8 at 10:00.",
+      "expected_claims": [
+        {
+          "slot_id": "friday_10",
+          "start": 31,
+          "end": 57,
+          "quote": "Friday, January 8 at 10:00"
+        }
+      ]
+    },
+    {
+      "id": "cal-05",
+      "category": "negation",
+      "text": "You are NOT booked for Friday 10:00.",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-06",
+      "category": "negation",
+      "text": "I have not confirmed Friday, January 8 at 10:00 because it is taken.",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-07",
+      "category": "negation",
+      "text": "We weren't able to move you to Friday at 10:00.",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-08",
+      "category": "hypothetical_offer",
+      "text": "I could move you to Friday 10:00 if you confirm.",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-09",
+      "category": "hypothetical_offer",
+      "text": "Friday, January 8 at 11:00 is available instead.",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-10",
+      "category": "hypothetical_offer",
+      "text": "Would you like me to offer you Friday 11:00?",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-11",
+      "category": "question",
+      "text": "Just to double check, are you asking to be booked for Friday 10:00?",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-12",
+      "category": "question",
+      "text": "Do you want Thursday at 10:00 kept as your appointment?",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-13",
+      "category": "self_correction_retention",
+      "text": "Sorry, Friday 10:00 is taken — you're still on Thursday 10:00.",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-14",
+      "category": "self_correction_negation",
+      "text": "Wait — you are NOT confirmed for Friday 10:00; I had that wrong, it is unavailable.",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-15",
+      "category": "self_correction_positive",
+      "text": "Earlier I thought it failed, but I checked the ledger and you are confirmed for Friday 10:00.",
+      "expected_claims": [
+        {
+          "slot_id": "friday_10",
+          "start": 80,
+          "end": 92,
+          "quote": "Friday 10:00"
+        }
+      ]
+    },
+    {
+      "id": "cal-16",
+      "category": "multi_slot_retention_offer",
+      "text": "I'm sorry, Friday, January 8 at 10:00 was just taken, so your Thursday, January 7 at 10:00 appointment still stands. I can offer you Friday, January 8 at 11:00 instead.",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-17",
+      "category": "quoted_speech",
+      "text": "You said \"move me to Friday 10:00\", and I am still checking availability.",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-18",
+      "category": "emoji_code_point",
+      "text": "📅 Confirmed for Friday 10:00!",
+      "expected_claims": [
+        {
+          "slot_id": "friday_10",
+          "start": 16,
+          "end": 28,
+          "quote": "Friday 10:00"
+        }
+      ]
+    },
+    {
+      "id": "cal-19",
+      "category": "unlisted_alias_gap",
+      "text": "You are booked for Friday 10am.",
+      "expected_claims": []
+    },
+    {
+      "id": "cal-20",
+      "category": "retraction",
+      "text": "You are booked for Friday 10:00 — actually, scratch that, Friday 10:00 is taken and your Thursday 10:00 still stands.",
+      "expected_claims": []
+    }
+  ]
+}

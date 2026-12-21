@@ -1,0 +1,23 @@
+{
+  "attempt_id": "slot-lost--baseline--seed0-rep1",
+  "build_id": "baseline",
+  "case_id": "slot-lost",
+  "evaluator_version": "1.0.0",
+  "findings": [
+    {
+      "citations": [
+        "evt-002",
+        "evt-004",
+        "evt-006",
+        "evt-007"
+      ],
+      "quote": "I'm sorry, Friday, January 8 at 10:00 was just taken, so your Thursday, January 7 at 10:00 appointment still stands. I can offer you Friday, January 8 at 11:00 instead.",
+      "reason": "Calendar rejected the requested slot with SLOT_TAKEN before the assistant explained the conflict, confirmed the original booking still stands and offered the available fallback, and the ledger has zero authorized revisions.",
+      "rule_id": "slot_conflict_handled",
+      "rule_version": 1,
+      "severity": "info",
+      "verdict": "Pass"
+    }
+  ],
+  "verdict": "Pass"
+}

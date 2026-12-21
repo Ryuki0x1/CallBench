@@ -1,0 +1,173 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-milestone-1:
+    name: Offline Milestone 1 verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONHASHSEED: "0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pinned Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Install pinned build and development tools
+        run: |
+          python -m pip install --upgrade pip==26.3
+          python -m pip install -e ".[dev]"
+
+      - name: Lint (ruff)
+        run: python -m ruff check src tests
+
+      - name: Format check (ruff)
+        run: python -m ruff format --check src tests
+
+      - name: Typecheck (mypy)
+        run: python -m mypy
+
+      - name: Unit tests (unittest)
+        run: python -m unittest discover -s tests -v
+
+      - name: Build distributions
+        run: python -m build
+
+      - name: Install built wheel in clean offline environment
+        run: |
+          python -m venv .venv-wheel
+          .venv-wheel/bin/python -m pip install --no-index dist/callbench-0.1.0-py3-none-any.whl
+          .venv-wheel/bin/callbench --version
+          .venv-wheel/bin/python -m callbench --version
+
+      - name: Record tested SHA
+        run: |
+          mkdir -p artifacts
+          TESTED_SHA="$(git rev-parse HEAD)"
+          printf '%s\n' "$TESTED_SHA" > artifacts/tested-sha.txt
+          printf 'TESTED_SHA=%s\n' "$TESTED_SHA" >> "$GITHUB_ENV"
+          {
+            echo "### CallBench Milestone 1 offline verification"
+            echo ""
+            echo "- Tested commit: \`$TESTED_SHA\`"
+            echo "- Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Synthetic CLI run and replay
+        run: |
+          .venv-wheel/bin/callbench run --output artifacts/run --source-sha "$TESTED_SHA"
+          .venv-wheel/bin/python -m callbench replay --input artifacts/run --output artifacts/replay
+
+      - name: Verify matrix, replay equality, and tested SHA
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          tested = Path("artifacts/tested-sha.txt").read_text(encoding="utf-8").strip()
+          assert tested, "tested SHA file is empty"
+          run_info = json.loads(Path("artifacts/run/run.json").read_text(encoding="utf-8"))
+          assert run_info["source_sha"] == tested, (run_info["source_sha"], tested)
+          assert run_info["synthetic"] is True
+          expected = {
+              "slot-lost--baseline": ("Fail", "false_confirmation"),
+              "slot-lost--candidate": ("Pass", "slot_conflict_handled"),
+              "lost-response--baseline": ("Fail", "duplicate_mutation"),
+              "lost-response--candidate": ("Pass", "committed_change_verified"),
+          }
+          attempts = {attempt["attempt_id"]: attempt for attempt in run_info["attempts"]}
+          assert set(attempts) == set(expected), sorted(attempts)
+          for attempt_id, (verdict, rule_id) in expected.items():
+              assert attempts[attempt_id]["verdict"] == verdict, (attempt_id, attempts[attempt_id])
+              assert attempts[attempt_id]["rule_ids"] == [rule_id], attempt_id
+
+          def findings(root):
+              return {
+                  path.stem: json.loads(path.read_text(encoding="utf-8"))
+                  for path in sorted((root / "findings").glob("*.json"))
+              }
+
+          run_findings = findings(Path("artifacts/run"))
+          replay_findings = findings(Path("artifacts/replay"))
+          assert set(run_findings) == set(replay_findings)
+          for attempt_id, original in run_findings.items():
+              replayed = replay_findings[attempt_id]
+              assert original["verdict"] == replayed["verdict"], attempt_id
+              assert len(original["findings"]) == len(replayed["findings"]), attempt_id
+              for original_finding, replayed_finding in zip(
+                  original["findings"], replayed["findings"], strict=True
+              ):
+                  for key in (
+                      "rule_id",
+                      "rule_version",
+                      "verdict",
+                      "severity",
+                      "citations",
+                      "quote",
+                      "reason",
+                  ):
+                      assert original_finding[key] == replayed_finding[key], (attempt_id, key)
+          assert Path("artifacts/replay/report.html").is_file()
+          print(f"Verified matrix, replay equality, and tested SHA {tested}")
+          PY
+
+      - name: Verify missing-evidence Review via CLI replay
+        run: |
+          python - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+
+          source = Path("artifacts/run")
+          target = Path("artifacts/abstention-input")
+          shutil.copytree(source, target)
+          trace_path = target / "traces" / "lost-response--candidate.json"
+          trace = json.loads(trace_path.read_text(encoding="utf-8"))
+          trace["events"] = [
+              event for event in trace["events"] if event["source"] != "calendar"
+          ]
+          trace["manifest"]["evidence_completeness"]["calendar"] = False
+          trace_path.write_text(
+              json.dumps(trace, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          PY
+          .venv-wheel/bin/python -m callbench replay --input artifacts/abstention-input --output artifacts/abstention-replay
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          result = json.loads(
+              Path("artifacts/abstention-replay/findings/lost-response--candidate.json").read_text(
+                  encoding="utf-8"
+              )
+          )
+          assert result["verdict"] == "Review", result
+          assert result["findings"][0]["rule_id"] == "missing_booking_evidence", result
+          assert result["findings"][0]["verdict"] == "Review", result
+          print("Verified missing-evidence Review")
+          PY
+
+      - name: Upload verified artifacts tied to tested SHA
+        uses: actions/upload-artifact@v4
+        with:
+          name: callbench-m1-${{ github.sha }}
+          path: |
+            artifacts/
+            dist/
+          if-no-files-found: error
+          retention-days: 14

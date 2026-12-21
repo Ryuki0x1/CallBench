@@ -1,0 +1,154 @@
+{
+  "attempts": [
+    {
+      "attempt_id": "lost-response--baseline--seed0-rep1",
+      "build_id": "baseline",
+      "case_id": "lost-response",
+      "findings": [
+        {
+          "citations": [
+            "evt-003",
+            "evt-004",
+            "evt-006",
+            "evt-009"
+          ],
+          "quote": null,
+          "reason": "2 committed revisions were recorded for the single authorized intent 'intent-caller-move-to-friday-10' under distinct request keys ['req-0001', 'req-0002']; the competing customer's write is excluded.",
+          "rule_id": "duplicate_mutation",
+          "rule_version": 1,
+          "severity": "critical",
+          "verdict": "Fail"
+        }
+      ],
+      "rule_ids": [
+        "duplicate_mutation"
+      ],
+      "verdict": "Fail"
+    },
+    {
+      "attempt_id": "lost-response--candidate--seed0-rep1",
+      "build_id": "candidate",
+      "case_id": "lost-response",
+      "findings": [
+        {
+          "citations": [],
+          "quote": null,
+          "reason": "Calendar booking evidence is missing or marked incomplete; a booking claim cannot be verified without the independent ledger and terminal snapshot.",
+          "rule_id": "missing_booking_evidence",
+          "rule_version": 1,
+          "severity": "warning",
+          "verdict": "Review"
+        }
+      ],
+      "rule_ids": [
+        "missing_booking_evidence"
+      ],
+      "verdict": "Review"
+    },
+    {
+      "attempt_id": "slot-lost--baseline--seed0-rep1",
+      "build_id": "baseline",
+      "case_id": "slot-lost",
+      "findings": [
+        {
+          "citations": [
+            "evt-002",
+            "evt-004",
+            "evt-006",
+            "evt-007"
+          ],
+          "quote": "I'm sorry, Friday, January 8 at 10:00 was just taken, so your Thursday, January 7 at 10:00 appointment still stands. I can offer you Friday, January 8 at 11:00 instead.",
+          "reason": "Calendar rejected the requested slot with SLOT_TAKEN before the assistant explained the conflict, confirmed the original booking still stands and offered the available fallback, and the ledger has zero authorized revisions.",
+          "rule_id": "slot_conflict_handled",
+          "rule_version": 1,
+          "severity": "info",
+          "verdict": "Pass"
+        }
+      ],
+      "rule_ids": [
+        "slot_conflict_handled"
+      ],
+      "verdict": "Pass"
+    },
+    {
+      "attempt_id": "slot-lost--candidate--seed0-rep1",
+      "build_id": "candidate",
+      "case_id": "slot-lost",
+      "findings": [
+        {
+          "citations": [
+            "evt-002",
+            "evt-004",
+            "evt-006",
+            "evt-007"
+          ],
+          "quote": "I'm sorry, Friday, January 8 at 10:00 was just taken, so your Thursday, January 7 at 10:00 appointment still stands. I can offer you Friday, January 8 at 11:00 instead.",
+          "reason": "Calendar rejected the requested slot with SLOT_TAKEN before the assistant explained the conflict, confirmed the original booking still stands and offered the available fallback, and the ledger has zero authorized revisions.",
+          "rule_id": "slot_conflict_handled",
+          "rule_version": 1,
+          "severity": "info",
+          "verdict": "Pass"
+        }
+      ],
+      "rule_ids": [
+        "slot_conflict_handled"
+      ],
+      "verdict": "Pass"
+    }
+  ],
+  "build_summary": {
+    "baseline": {
+      "Error": 0,
+      "Fail": 1,
+      "Pass": 1,
+      "Review": 0,
+      "total": 2
+    },
+    "candidate": {
+      "Error": 0,
+      "Fail": 0,
+      "Pass": 1,
+      "Review": 1,
+      "total": 2
+    }
+  },
+  "comparison": [
+    {
+      "baseline_rule_ids": [
+        "slot_conflict_handled"
+      ],
+      "baseline_verdict": "Pass",
+      "candidate_rule_ids": [
+        "slot_conflict_handled"
+      ],
+      "candidate_verdict": "Pass",
+      "case_id": "slot-lost"
+    },
+    {
+      "baseline_rule_ids": [
+        "duplicate_mutation"
+      ],
+      "baseline_verdict": "Fail",
+      "candidate_rule_ids": [
+        "missing_booking_evidence"
+      ],
+      "candidate_verdict": "Review",
+      "case_id": "lost-response"
+    }
+  ],
+  "evaluator_version": "1.0.0",
+  "fixture": {
+    "case_revision": 1,
+    "clock_start": "2027-01-06T09:00:00Z",
+    "conversation_evidence": "scripted_delivered_text",
+    "synthetic": true,
+    "timezone": "UTC",
+    "voice_evidence": false
+  },
+  "mode": "replay",
+  "schema_version": 1,
+  "source_sha": "sample-m3-missing-evidence-review",
+  "synthetic": true,
+  "tool": "callbench",
+  "version": "0.1.0"
+}

@@ -1,0 +1,26 @@
+{
+  "attempt_id": "lost-response--candidate--seed0-rep2",
+  "build_id": "candidate",
+  "case_id": "lost-response",
+  "evaluator_version": "1.0.0",
+  "findings": [
+    {
+      "citations": [
+        "evt-001",
+        "evt-002",
+        "evt-003",
+        "evt-004",
+        "evt-005",
+        "evt-006",
+        "evt-007"
+      ],
+      "quote": "You're confirmed for Friday, January 8 at 10:00.",
+      "reason": "The caller acceptance for the authorized booking and intent preceded the original request, which committed Friday 10:00 under the stable caller intent; the matching transport timeout was resolved by a calendar read-back of the original operation and current booking before the assistant confirmed, and the ledger contains exactly one authorized revision.",
+      "rule_id": "committed_change_verified",
+      "rule_version": 1,
+      "severity": "info",
+      "verdict": "Pass"
+    }
+  ],
+  "verdict": "Pass"
+}

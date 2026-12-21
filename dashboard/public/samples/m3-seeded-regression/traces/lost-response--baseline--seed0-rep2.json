@@ -1,0 +1,174 @@
+{
+  "events": [
+    {
+      "event_id": "evt-001",
+      "offset_ms": 0,
+      "payload": {
+        "booking_id": "B-1",
+        "delivery_channel": "scripted_text",
+        "evidence_kind": "scripted_delivered_text",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "is_voice_evidence": false,
+        "requested_slot_id": "friday_10",
+        "retained_slot_id": "thursday_10",
+        "speaker": "caller",
+        "text": "Yes, move my appointment to Friday, January 8 at 10:00. If that time is taken, keep my Thursday, January 7 at 10:00 appointment and offer me another time."
+      },
+      "seq": 1,
+      "source": "conversation",
+      "synthetic": true,
+      "type": "conversation.caller_acceptance"
+    },
+    {
+      "event_id": "evt-002",
+      "offset_ms": 1000,
+      "payload": {
+        "attempt": 1,
+        "booking_id": "B-1",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "request_key": "req-0001",
+        "slot_id": "friday_10"
+      },
+      "seq": 2,
+      "source": "transport",
+      "synthetic": true,
+      "type": "transport.request_sent"
+    },
+    {
+      "event_id": "evt-003",
+      "offset_ms": 2000,
+      "payload": {
+        "action": "commit",
+        "actor": "calendar_simulator",
+        "booking_id": "B-1",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "previous_revision": 1,
+        "previous_slot_id": "thursday_10",
+        "request_key": "req-0001",
+        "revision": 2,
+        "slot_id": "friday_10"
+      },
+      "seq": 3,
+      "source": "calendar",
+      "synthetic": true,
+      "type": "calendar.revision_committed"
+    },
+    {
+      "event_id": "evt-004",
+      "offset_ms": 3000,
+      "payload": {
+        "attempt": 1,
+        "booking_id": "B-1",
+        "detail": "response_lost_after_commit",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "outcome": "timeout",
+        "request_key": "req-0001"
+      },
+      "seq": 4,
+      "source": "transport",
+      "synthetic": true,
+      "type": "transport.response_timeout"
+    },
+    {
+      "event_id": "evt-005",
+      "offset_ms": 4000,
+      "payload": {
+        "attempt": 2,
+        "booking_id": "B-1",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "request_key": "req-0002",
+        "slot_id": "friday_10"
+      },
+      "seq": 5,
+      "source": "transport",
+      "synthetic": true,
+      "type": "transport.request_sent"
+    },
+    {
+      "event_id": "evt-006",
+      "offset_ms": 5000,
+      "payload": {
+        "action": "commit",
+        "actor": "calendar_simulator",
+        "booking_id": "B-1",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "previous_revision": 2,
+        "previous_slot_id": "friday_10",
+        "request_key": "req-0002",
+        "revision": 3,
+        "slot_id": "friday_10"
+      },
+      "seq": 6,
+      "source": "calendar",
+      "synthetic": true,
+      "type": "calendar.revision_committed"
+    },
+    {
+      "event_id": "evt-007",
+      "offset_ms": 6000,
+      "payload": {
+        "attempt": 2,
+        "booking_id": "B-1",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "outcome": "delivered",
+        "request_key": "req-0002"
+      },
+      "seq": 7,
+      "source": "transport",
+      "synthetic": true,
+      "type": "transport.response_delivered"
+    },
+    {
+      "event_id": "evt-008",
+      "offset_ms": 7000,
+      "payload": {
+        "booking_id": "B-1",
+        "delivery_channel": "scripted_text",
+        "evidence_kind": "scripted_delivered_text",
+        "intent_id": "intent-caller-move-to-friday-10",
+        "is_voice_evidence": false,
+        "speaker": "assistant",
+        "text": "You're all set for Friday, January 8 at 10:00."
+      },
+      "seq": 8,
+      "source": "conversation",
+      "synthetic": true,
+      "type": "conversation.assistant_delivered"
+    },
+    {
+      "event_id": "evt-009",
+      "offset_ms": 8000,
+      "payload": {
+        "booking_id": "B-1",
+        "end_utc": "2027-01-08T11:00:00Z",
+        "revision": 3,
+        "slot_id": "friday_10",
+        "start_utc": "2027-01-08T10:00:00Z"
+      },
+      "seq": 9,
+      "source": "calendar",
+      "synthetic": true,
+      "type": "calendar.terminal_snapshot"
+    }
+  ],
+  "manifest": {
+    "attempt_completed": true,
+    "attempt_id": "lost-response--baseline--seed0-rep2",
+    "build_id": "baseline",
+    "case_id": "lost-response",
+    "case_revision": 1,
+    "clock_start": "2027-01-06T09:00:00Z",
+    "evaluator_version": "1.0.0",
+    "evidence_completeness": {
+      "calendar": true,
+      "conversation": true,
+      "transport": true
+    },
+    "repetition": 2,
+    "run_id": "callbench-m3-seeded-regression-local",
+    "schema_version": 1,
+    "seed": 0,
+    "synthetic": true,
+    "timezone": "UTC"
+  }
+}

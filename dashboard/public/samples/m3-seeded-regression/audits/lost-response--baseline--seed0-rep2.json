@@ -1,0 +1,33 @@
+{
+  "attempt_id": "lost-response--baseline--seed0-rep2",
+  "build_id": "baseline",
+  "case_id": "lost-response",
+  "claim_record_attempt_id": "lost-response--baseline--seed0-rep2",
+  "extractor_id": "deterministic-rules",
+  "extractor_version": "1.0.0",
+  "mode": "audit-claims",
+  "reason": "1 claim(s): 1 Match, 0 Contradiction, 0 Review.",
+  "results": [
+    {
+      "citations": [
+        "evt-006",
+        "evt-008"
+      ],
+      "claim_id": "claim-1",
+      "claimed_quote": "Friday, January 8 at 10:00",
+      "end": 45,
+      "event_id": "evt-008",
+      "kind": "confirmed_change",
+      "origin": "extractor",
+      "quote": "Friday, January 8 at 10:00",
+      "reason": "Assistant delivery evt-008 at sequence 8 is grounded by earlier committed revision 3 (evt-006, sequence 6) for booking 'B-1' and caller intent 'intent-caller-move-to-friday-10'; the ledger slot at delivery was 'friday_10' (revision 3).",
+      "slot_id": "friday_10",
+      "start": 19,
+      "verdict": "Match"
+    }
+  ],
+  "schema_version": 1,
+  "tool": "callbench",
+  "verdict": "Match",
+  "version": "0.1.0"
+}
