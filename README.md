@@ -11,7 +11,11 @@
   Compare delivered promises against independent SQLite booking state before you ship.
 </p>
 
-[![Animated example. An agent confirms Friday after a failed write. The booking stays on Thursday.](docs/media/promise.gif)](docs/media/promise.mp4)
+<p align="center">
+  <a href="docs/media/promise.mp4">
+    <img src="docs/media/promise.gif" width="800" alt="Animated example. An agent confirms Friday after a failed write. The booking stays on Thursday.">
+  </a>
+</p>
 
 <p align="center">
   <a href="docs/media/promise.mp4">Watch the illustrated case · 27s · silent</a> ·
