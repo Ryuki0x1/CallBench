@@ -5,10 +5,22 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "callbench"
 version = "0.1.0"
-description = "Offline evidence runner for voice-agent booking changes (Milestone 1)."
+description = "Deterministic release-verification harness for tool-calling AI and voice agents: compare delivered promises against independent SQLite booking state."
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [{ name = "CallBench Project" }]
+keywords = [
+    "ai-agents",
+    "voice-agents",
+    "llm-evaluation",
+    "agent-evaluation",
+    "tool-calling",
+    "regression-testing",
+    "deterministic-testing",
+    "mcp",
+    "openapi",
+    "sqlite",
+]
 dependencies = []
 
 [project.optional-dependencies]
@@ -24,6 +36,11 @@ mcp = [
 
 [project.scripts]
 callbench = "callbench.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Ryuki0x1/CallBench"
+Repository = "https://github.com/Ryuki0x1/CallBench"
+Issues = "https://github.com/Ryuki0x1/CallBench/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -7,7 +7,8 @@
 
 <p align="center">
   <strong>Did the booking agent keep its promise?</strong><br>
-  Compare what an AI agent says with what the calendar actually recorded.
+  A deterministic release-verification and regression-testing harness for tool-calling AI and voice agents.<br>
+  Compare delivered promises against independent SQLite booking state before you ship.
 </p>
 
 [![Animated example. An agent confirms Friday after a failed write. The booking stays on Thursday.](docs/media/promise.gif)](docs/media/promise.mp4)
@@ -25,6 +26,24 @@
   <a href="dashboard/package.json"><img alt="React and TypeScript" src="https://img.shields.io/badge/React-TypeScript-33312e?style=flat-square"></a>
   <a href=".github/workflows/ci.yml"><img alt="Offline CI workflow" src="https://img.shields.io/badge/CI-offline%20checks-b33b12?style=flat-square"></a>
 </p>
+
+## Why CallBench?
+
+Transcript-only evals and LLM-as-a-judge score politeness, not truth. When a tool-calling agent sounds confident after a slot conflict or retries blindly after a timeout, reading the reply alone misses false confirmations, duplicate mutations, and critical **Pass → Fail** regressions hidden behind rising average pass rates.
+
+| Check | Transcript-only / LLM-as-a-judge | CallBench |
+| --- | --- | --- |
+| **Ground truth** | Assistant text alone | Independent SQLite ledger state at the exact delivery sequence |
+| **Repeatability** | Judge drift, API keys and per-run cost | Deterministic offline replay with zero judge drift or API cost |
+| **Release gating** | Averages can hide broken high-risk cases | Fails proven critical violations and flags **Pass → Fail** regressions even if pass count rises |
+| **Forensic traceability** | Uncited prose summary | Unicode code-point claim spans linked to transport events and ledger revisions |
+
+Built for engineers running **AI agent evaluation**, **voice agent testing**, and **tool-calling regression testing** who want **deterministic evals** before a prompt, model, or tool change ships:
+
+- **Local-first React dashboard** for side-by-side release comparison, event-timeline inspection, and interactive sandbox testing.
+- **15 OpenAI-compatible LLM presets** — OpenAI, Anthropic, Gemini, DeepSeek, Groq, Ollama, vLLM, and more — plus custom endpoints.
+- **OpenAPI 3.1 HTTP bridge** (`callbench serve`, [contract](docs/agent-api.openapi.json)) for driving credential-free synthetic sessions from local scripts and test runners.
+- **Offline stdio MCP server** (`python -m callbench.mcp_server`) with three read-only benchmark and evidence-inspection tools.
 
 ## What CallBench tests
 
