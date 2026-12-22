@@ -215,4 +215,11 @@ python -m unittest discover -s tests -v
 python -m build
 ```
 
-The offline GitHub Actions workflow in `.github/workflows/ci.yml` runs on pull requests and pushes to `main`. It pins Python 3.12.10 and the dev/build tools from `pyproject.toml`, runs lint/format/typecheck, unit tests, builds a wheel, installs it into a clean offline virtual environment, runs the synthetic CLI suite and replay, verifies the expected matrix and replay equality, verifies the missing-evidence `Review`, and uploads the verification artifacts with the tested commit SHA. It uses no deployment, credentials, API calls, or runtime inference.
+The offline GitHub Actions workflow in `.github/workflows/ci.yml` runs on pull requests and pushes to `main`. It pins Python 3.12.10 and the dev/build tools from `pyproject.toml`, runs lint/format/typecheck, unit tests, builds a wheel, installs it into a clean offline virtual environment, runs the synthetic CLI suite and replay, verifies the expected matrix and replay equality, verifies the missing-evidence `Review`, and uploads the verification artifacts with the tested commit SHA. The benchmarks use synthetic data and require no provider keys.
+
+Two more jobs cover the interfaces users install and run.
+
+- **Dashboard** runs `npm ci`, `npm test`, `npm run build` and Chromium Playwright tests against the production preview in light, dark and narrow layouts. Inspect the test results artifact on failure.
+- **Python and MCP** installs the wheel with the MCP extra in a separate environment. The [stdio probe](../scripts/verify_mcp_ci.py) runs outside the checkout, calls all three tools and checks recovery after invalid input. Missing or skipped SDK checks fail the job. The coverage report measures checkout code executed in the Python test process. It excludes separate CLI, bridge and MCP processes. CI applies no minimum percentage.
+
+These checks do not deploy the application or verify live voice delivery.

@@ -1,0 +1,161 @@
+name: Container smoke
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  container-smoke:
+    name: Offline container build and smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: callbench-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create synthetic ignored-file markers
+        run: |
+          set -euo pipefail
+          test ! -e dashboard/public/.env.test
+          test ! -e dashboard/public/test.key
+          printf 'CALLBENCH_SYNTHETIC_DOTENV_MARKER=must-not-ship\n' > dashboard/public/.env.test
+          printf 'SYNTHETIC_PRIVATE_KEY_MARKER_MUST_NOT_SHIP\n' > dashboard/public/test.key
+
+      - name: Build CLI and static images
+        run: docker compose --profile tools build --pull
+
+      - name: Verify installed runtime license matches root MIT notice
+        run: |
+          set -euo pipefail
+          expected_sha="$(sha256sum LICENSE | awk '{print $1}')"
+          installed_sha="$(
+            docker compose --profile tools run --rm -T --no-deps \
+              --entrypoint python cli - <<'PY'
+          import hashlib
+          from importlib.metadata import distribution
+          from pathlib import Path
+
+          dist = distribution("callbench")
+          licenses = [
+              Path(dist.locate_file(str(file)))
+              for file in (dist.files or [])
+              if file.name == "LICENSE" and "dist-info" in str(file).lower()
+          ]
+          assert len(licenses) == 1, licenses
+          notice = licenses[0].read_bytes()
+          assert notice.startswith(b"MIT License"), notice[:40]
+          print(hashlib.sha256(notice).hexdigest())
+          PY
+          )"
+          [ "$installed_sha" = "$expected_sha" ]
+          echo "Installed callbench dist-info LICENSE matches root LICENSE ($installed_sha)"
+
+      - name: Run offline fixtures and replay
+        run: |
+          set -euo pipefail
+          docker compose --profile tools run --rm cli run --output /artifacts/run --source-sha "$GITHUB_SHA"
+          docker compose --profile tools run --rm cli replay --input /artifacts/run --output /artifacts/replay
+
+      - name: Verify fixture results and replay equality
+        run: |
+          set -euo pipefail
+          docker compose --profile tools run --rm -T --no-deps \
+            -e EXPECTED_SHA="$GITHUB_SHA" \
+            --entrypoint python cli - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          expected_sha = os.environ["EXPECTED_SHA"]
+          run_info = json.loads(Path("/artifacts/run/run.json").read_text(encoding="utf-8"))
+          assert run_info["source_sha"] == expected_sha, (run_info["source_sha"], expected_sha)
+          assert run_info["mode"] == "run", run_info["mode"]
+          assert run_info["synthetic"] is True
+          expected = {
+              "slot-lost--baseline": ("Fail", "false_confirmation"),
+              "slot-lost--candidate": ("Pass", "slot_conflict_handled"),
+              "lost-response--baseline": ("Fail", "duplicate_mutation"),
+              "lost-response--candidate": ("Pass", "committed_change_verified"),
+          }
+          attempts = {attempt["attempt_id"]: attempt for attempt in run_info["attempts"]}
+          assert set(attempts) == set(expected), sorted(attempts)
+          for attempt_id, (verdict, rule_id) in expected.items():
+              attempt = attempts[attempt_id]
+              assert attempt["verdict"] == verdict, (attempt_id, attempt)
+              assert attempt["rule_ids"] == [rule_id], (attempt_id, attempt)
+
+          def findings(root: Path):
+              return {
+                  path.stem: json.loads(path.read_text(encoding="utf-8"))
+                  for path in sorted((root / "findings").glob("*.json"))
+              }
+
+          run_findings = findings(Path("/artifacts/run"))
+          replay_findings = findings(Path("/artifacts/replay"))
+          assert set(run_findings) == set(replay_findings)
+          for attempt_id, original in run_findings.items():
+              replayed = replay_findings[attempt_id]
+              assert original["verdict"] == replayed["verdict"], attempt_id
+              assert len(original["findings"]) == len(replayed["findings"]), attempt_id
+              for original_finding, replayed_finding in zip(
+                  original["findings"], replayed["findings"], strict=True
+              ):
+                  for key in (
+                      "rule_id",
+                      "rule_version",
+                      "verdict",
+                      "severity",
+                      "citations",
+                      "quote",
+                      "reason",
+                  ):
+                      assert original_finding[key] == replayed_finding[key], (attempt_id, key)
+          assert Path("/artifacts/run/report.html").is_file()
+          assert Path("/artifacts/replay/report.html").is_file()
+          print(f"Verified offline container fixture matrix and replay equality for {expected_sha}")
+          PY
+
+      - name: Smoke static server health, dashboard and reports
+        run: |
+          set -euo pipefail
+          docker compose up -d --wait static
+          [ "$(docker compose exec -T static id -u)" = "10001" ]
+          docker compose port static 8080 | grep -q '^127\.0\.0\.1:'
+          [ "$(curl --fail --silent --show-error http://127.0.0.1:8080/healthz)" = "ok" ]
+          response="$(mktemp)"
+          trap 'rm -f "$response"' EXIT
+          check_page() {
+            curl --fail --silent --show-error --output "$response" "http://127.0.0.1:8080$1"
+            grep -Fq -- "$2" "$response"
+          }
+          check_page / '<div id="root"></div>'
+          check_page /report.html CallBench
+          check_page /reports/run/report.html CallBench
+          check_page /reports/replay/report.html CallBench
+          for marker in .env.test test.key; do
+            if docker compose exec -T static test -e "/usr/share/nginx/html/${marker}"; then
+              echo "Synthetic ignored marker ${marker} was shipped in the static image" >&2
+              exit 1
+            fi
+          done
+          [ "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8080/api/v1/health)" = "404" ]
+          [ "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8080/reports/run/run.json)" = "404" ]
+          docker compose ps static
+
+      - name: Cleanup isolated project resources
+        if: always()
+        run: |
+          set -euo pipefail
+          docker compose --profile tools down --volumes --remove-orphans --rmi local
+          rm -f dashboard/public/.env.test dashboard/public/test.key

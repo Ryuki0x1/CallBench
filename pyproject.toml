@@ -7,6 +7,8 @@ name = "callbench"
 version = "0.1.0"
 description = "Deterministic release-verification harness for tool-calling AI and voice agents: compare delivered promises against independent SQLite booking state."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 authors = [{ name = "CallBench Project" }]
 keywords = [

@@ -81,7 +81,7 @@ Open `artifacts/first-run/report.html`. These are the expected results for the d
 
 ## Inspect a run
 
-Build the dashboard with Node.js 22.12+ and npm. Run these commands from the repository root after the Python setup.
+Build the dashboard with Node.js 24.15.0 (the CI version) and npm. Run these commands from the repository root after the Python setup.
 
 ```sh
 npm --prefix dashboard ci
@@ -134,6 +134,12 @@ Only the simulator writes calendar evidence. A timeout can hide a successful com
 
 CallBench runs locally against synthetic appointments. The evaluator checks delivered text. Speech playback alone cannot prove what reached the caller. Connecting a chat model exercises CallBench’s booking tools and prompt. A finished phone agent or production calendar needs a separate adapter.
 
-Keep the bridge on loopback. Authenticated multi-user hosting, production deployment and durable automation jobs remain planned. The CI badge links to the workflow definition.
+Prefer Docker? Follow the [Compose quickstart](docs/containers.md) to run and replay the synthetic cases and open the static dashboard and reports. The live bridge runs separately on the host.
+
+Keep the bridge on loopback. Authenticated multi-user hosting, production deployment and durable automation jobs remain planned. See [verification jobs](.github/workflows/ci.yml) for offline replay, dashboard browser tests, Python coverage and installed MCP checks.
 
 [Self-hosting and troubleshooting](docs/self-hosting.md) · [Product brief](docs/product.md) · [External agents](docs/external-agents.md) · [Roadmap](docs/roadmap.md)
+
+## Contributing
+
+[Development checks](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security reports](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

@@ -1,0 +1,66 @@
+# Local-only CallBench container workflow.
+#
+# - cli: one-shot offline `run` / `replay`, no network, artifacts in a named volume.
+# - static: non-root static dashboard/report server published only on host 127.0.0.1.
+#
+# The Python loopback bridge is intentionally not containerized or published here.
+
+services:
+  cli:
+    build:
+      context: .
+      target: runtime
+    profiles:
+      - tools
+    entrypoint:
+      - callbench
+    command:
+      - --help
+    network_mode: none
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    volumes:
+      - type: volume
+        source: callbench-artifacts
+        target: /artifacts
+    restart: "no"
+
+  static:
+    build:
+      context: .
+      target: static
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    ports:
+      - "127.0.0.1:${CALLBENCH_STATIC_PORT:-8080}:8080"
+    volumes:
+      - type: volume
+        source: callbench-artifacts
+        target: /srv/artifacts
+        read_only: true
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8080/healthz
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: "no"
+
+volumes:
+  callbench-artifacts:
