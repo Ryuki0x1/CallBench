@@ -4,7 +4,7 @@ The supported deployment is a local Python process bound to loopback. Build the 
 
 ## Install and run
 
-From the repository root, install Python 3.12+ with SQLite and Node.js 22.12+ with npm. These examples use PowerShell. On macOS or Linux use `python3 -m venv .venv` and `source .venv/bin/activate` for the first two lines.
+From the repository root, install Python 3.12+ with SQLite and Node.js 24.15.0 (the CI version) with npm. These examples use PowerShell. On macOS or Linux use `python3 -m venv .venv` and `source .venv/bin/activate` for the first two lines.
 
 ```powershell
 python -m venv .venv
@@ -38,4 +38,4 @@ Stop with Ctrl+C. Activate the environment and repeat the last command to restar
 
 ## Deployment limits
 
-Do not expose this bridge through a public tunnel, ingress or port forwarding. Host and Origin checks do not authenticate users. The project ships no supported Docker Compose, Kubernetes or managed cloud deployment. A shared service still needs authenticated access, tenant separation, scoped secrets, durable jobs, retention policies and recovery testing. Those are [planned engineering milestones](roadmap.md).
+Do not expose this bridge through a public tunnel, ingress or port forwarding. Host and Origin checks do not authenticate users. For the offline CLI, static dashboard and reports, use the [local Docker Compose guide](containers.md). Compose excludes the bridge. Kubernetes and managed cloud deployments remain unsupported. A shared service still needs authenticated access, tenant separation, scoped secrets, durable jobs, retention policies and recovery testing. Those are [planned engineering milestones](roadmap.md).

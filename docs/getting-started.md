@@ -4,7 +4,7 @@ Use synthetic data throughout. CallBench owns the booking sandbox, tool executio
 
 ## First run without credentials
 
-Start from the repository root with Python 3.12+, Node.js 22.12+ and npm. These examples use PowerShell. On macOS or Linux activate the environment with `source .venv/bin/activate`.
+Start from the repository root with Python 3.12+, Node.js 24.15.0 (the CI version) and npm. These examples use PowerShell. On macOS or Linux activate the environment with `source .venv/bin/activate`.
 
 ```powershell
 python -m venv .venv

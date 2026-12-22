@@ -1,0 +1,54 @@
+# Keep the build context limited to runtime sources and dashboard inputs.
+.git
+.github
+.t3
+.agents
+AGENTS.md
+docs
+tests
+scripts
+artifacts
+dist
+build
+.venv
+.venv-*
+venv
+__pycache__
+*.py[cod]
+*.egg-info
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.coverage
+htmlcov
+
+# Local credentials and generated media must never reach the builder,
+# including nested copies under sources or dashboard/public.
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+**/*.pem
+*.key
+**/*.key
+*.p12
+**/*.p12
+*.pfx
+**/*.pfx
+*.crt
+**/*.crt
+
+# Dashboard dependencies, build output and browser-test artifacts.
+dashboard/node_modules
+dashboard/dist
+dashboard/.vite
+dashboard/coverage
+dashboard/test-results
+dashboard/playwright-report
+dashboard/blob-report
+dashboard/playwright/.cache
+
+# Local editor and OS noise.
+.DS_Store
+Thumbs.db
