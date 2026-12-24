@@ -21,7 +21,7 @@ jobs:
       PYTHONHASHSEED: "0"
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up pinned Python
         uses: actions/setup-python@v7
@@ -183,7 +183,7 @@ jobs:
         working-directory: dashboard
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -230,7 +230,7 @@ jobs:
       PYTHONHASHSEED: "0"
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 

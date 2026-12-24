@@ -22,7 +22,7 @@ jobs:
       COMPOSE_PROJECT_NAME: callbench-ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Create synthetic ignored-file markers
         run: |
