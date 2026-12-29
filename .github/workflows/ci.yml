@@ -163,7 +163,7 @@ jobs:
           PY
 
       - name: Upload verified artifacts tied to tested SHA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: callbench-m1-${{ github.sha }}
           path: |
@@ -211,7 +211,7 @@ jobs:
 
       - name: Upload dashboard failure artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: callbench-dashboard-failure-${{ github.sha }}
           path: |
@@ -269,7 +269,7 @@ jobs:
 
       - name: Upload Python coverage report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: callbench-python-coverage-${{ github.sha }}
           path: artifacts/coverage/
@@ -278,7 +278,7 @@ jobs:
 
       - name: Upload MCP wheel verification summary
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: callbench-mcp-verification-${{ github.sha }}
           path: artifacts/mcp/
