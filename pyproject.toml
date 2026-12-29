@@ -33,7 +33,7 @@ dev = [
     "wheel==0.48.0",
 ]
 mcp = [
-    "mcp==2.4.0",
+    "mcp==2.4.1",
 ]
 
 [project.scripts]
